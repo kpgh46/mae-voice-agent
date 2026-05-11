@@ -5,7 +5,6 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-4o-realtime-preview"
-    realtime_model: str = "gpt-4o-realtime-preview"
 
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
@@ -18,7 +17,7 @@ class Settings(BaseSettings):
     tms_connection_string: str = ""
     azure_storage_connection_string: str = ""
 
-    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
 
 settings = Settings()

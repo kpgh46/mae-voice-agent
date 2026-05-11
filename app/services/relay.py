@@ -59,6 +59,9 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
                 await task
             except asyncio.CancelledError:
                 pass
+        for task in done:
+            if not task.cancelled() and task.exception():
+                logger.error("Relay task failed", exc_info=task.exception())
     finally:
         if not openai_ws.closed:
             await openai_ws.close()

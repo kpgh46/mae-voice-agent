@@ -1,3 +1,4 @@
+import asyncio
 import json
 import websockets
 from websockets.asyncio.client import ClientConnection
@@ -20,7 +21,11 @@ async def connect_session() -> ClientConnection:
         "OpenAI-Beta": "realtime=v1",
     }
     ws = await websockets.connect(url, additional_headers=headers)
-    msg = await ws.recv()
+    try:
+        msg = await asyncio.wait_for(ws.recv(), timeout=10.0)
+    except asyncio.TimeoutError:
+        await ws.close()
+        raise RuntimeError("Timed out waiting for session.created")
     event = json.loads(msg)
     if event.get("type") != "session.created":
         await ws.close()

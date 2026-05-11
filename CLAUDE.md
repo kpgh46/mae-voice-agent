@@ -77,6 +77,7 @@ All config via env vars. See `.env.example`. Never hardcode secrets.
 - Quinn always opens with the same greeting. Mae's system prompt should expect this and not re-introduce.
 - Mae's system prompt includes the full script branching: rolled/rescheduled, no freight, scheduled today. Tool results from TMS determine which branch.
 - Transcripts are assembled from OpenAI Realtime conversation events during the call and written to Blob Storage as JSON when the call ends. Organize blobs by date/call ID (e.g. `transcripts/2026-05-05/call-abc123.json`). In local dev, write to a `transcripts/` directory instead of Blob Storage.
+- Twilio webhook signature validation is required before production deployment. `/twilio/incoming` currently accepts any request without validating the `X-Twilio-Signature` header. Use `twilio.request_validator.RequestValidator` to validate all inbound webhooks before going live.
 
 ## Coding Principles
 

@@ -111,7 +111,6 @@ async def test_twilio_disconnect_cancels_openai_pump():
         _start_event(),
         WebSocketDisconnect(code=1000),
     )
-    received = []
 
     async def blocking_recv():
         await asyncio.sleep(10)  # simulate blocking; will be cancelled
@@ -129,17 +128,7 @@ async def test_twilio_disconnect_cancels_openai_pump():
 @pytest.mark.anyio
 async def test_openai_disconnect_cancels_twilio_pump():
     """ConnectionClosed from OpenAI causes relay to exit cleanly."""
-    received = []
-
-    async def blocking_receive():
-        await asyncio.sleep(10)
-        return _stop_event()
-
     twilio_ws = AsyncMock()
-    twilio_ws.receive_text.side_effect = [
-        _start_event(),
-        blocking_receive,  # second call blocks
-    ]
     # Make it actually block on the second call
     call_count = 0
 

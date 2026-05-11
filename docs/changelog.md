@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-05-11 (3)
+- Removed duplicate `realtime_model` setting from config.py; `openai_model` / `OPENAI_MODEL` is the single source of truth; removed `REALTIME_MODEL` from `.env.example`
+- Added `extra = "ignore"` to Settings model_config so unrecognized env vars (e.g. `PUBLIC_URL`) don't cause startup failures
+- `openai_rt.connect_session`: added 10-second timeout on `session.created` recv via `asyncio.wait_for`; raises `RuntimeError` on timeout with the WebSocket closed cleanly
+- `relay`: log exceptions from completed tasks after `asyncio.wait` instead of silently swallowing them
+- `test_relay`: removed two unused `received = []` variables; removed dead `side_effect` assignment and orphaned `blocking_receive` function in `test_openai_disconnect_cancels_twilio_pump`
+- CLAUDE.md Gotchas: noted Twilio webhook signature validation as a pre-deployment requirement
+
 ## 2026-05-11 (2)
 - Wrapped `twilio_stream` WebSocket endpoint in try/except with `logger.exception("Call failed")` to log unhandled errors
 - Added `.pytest_cache/` to `.gitignore`
