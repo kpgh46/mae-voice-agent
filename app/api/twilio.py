@@ -12,7 +12,8 @@ logger = logging.getLogger(__name__)
 
 @router.post("/twilio/incoming")
 async def incoming_call(request: Request):
-    scheme = "wss" if request.url.scheme == "https" else "ws"
+    forwarded_proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    scheme = "wss" if forwarded_proto == "https" else "ws"
     host = request.headers.get("host", request.url.netloc)
     stream_url = f"{scheme}://{host}/ws/twilio"
     twiml = (

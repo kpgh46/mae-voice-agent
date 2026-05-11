@@ -27,6 +27,13 @@ async def connect_session() -> ClientConnection:
         raise RuntimeError(f"Unexpected first event: {event.get('type')!r}")
     await ws.send(json.dumps({
         "type": "session.update",
-        "session": {"instructions": _SYSTEM_PROMPT},
+        "session": {
+            "modalities": ["text", "audio"],
+            "instructions": _SYSTEM_PROMPT,
+            "voice": settings.agent_voice,
+            "input_audio_format": "g711_ulaw",
+            "output_audio_format": "g711_ulaw",
+            "turn_detection": {"type": "server_vad"},
+        },
     }))
     return ws

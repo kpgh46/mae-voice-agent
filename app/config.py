@@ -5,10 +5,15 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-4o-realtime-preview"
+    realtime_model: str = "gpt-4o-realtime-preview"
 
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_phone_number: str = ""
+
+    agent_name: str = "Mae"
+    inbound_agent_name: str = "Quinn"
+    agent_voice: str = "alloy"
 
     tms_connection_string: str = ""
     azure_storage_connection_string: str = ""
