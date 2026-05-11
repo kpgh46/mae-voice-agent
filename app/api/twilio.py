@@ -1,11 +1,28 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import Response
+
+from app.services.openai_rt import connect_session
+from app.services.relay import relay
 
 router = APIRouter()
 
-TWIML = '<?xml version="1.0" encoding="UTF-8"?><Response><Say>Hello, this is Mae. Please hold while I look up your pickup information.</Say></Response>'
-
 
 @router.post("/twilio/incoming")
-async def incoming_call():
-    return Response(content=TWIML, media_type="application/xml")
+async def incoming_call(request: Request):
+    scheme = "wss" if request.url.scheme == "https" else "ws"
+    host = request.headers.get("host", request.url.netloc)
+    stream_url = f"{scheme}://{host}/ws/twilio"
+    twiml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        "<Response><Connect>"
+        f'<Stream url="{stream_url}"/>'
+        "</Connect></Response>"
+    )
+    return Response(content=twiml, media_type="application/xml")
+
+
+@router.websocket("/ws/twilio")
+async def twilio_stream(websocket: WebSocket):
+    await websocket.accept()
+    openai_ws = await connect_session()
+    await relay(websocket, openai_ws)
