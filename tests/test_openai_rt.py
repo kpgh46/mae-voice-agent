@@ -1,0 +1,39 @@
+import json
+import pytest
+from unittest.mock import AsyncMock, patch
+
+from app.services.openai_rt import connect_session
+
+
+@pytest.mark.anyio
+async def test_connect_session_handles_session_created():
+    mock_ws = AsyncMock()
+    mock_ws.recv.return_value = json.dumps({"type": "session.created", "session": {}})
+
+    async def mock_connect(*args, **kwargs):
+        return mock_ws
+
+    with patch("app.services.openai_rt.websockets.connect", mock_connect):
+        ws = await connect_session()
+
+    assert ws is mock_ws
+    mock_ws.recv.assert_called_once()
+    mock_ws.send.assert_called_once()
+    sent = json.loads(mock_ws.send.call_args[0][0])
+    assert sent["type"] == "session.update"
+    assert "Mae" in sent["session"]["instructions"]
+
+
+@pytest.mark.anyio
+async def test_connect_session_raises_on_unexpected_event():
+    mock_ws = AsyncMock()
+    mock_ws.recv.return_value = json.dumps({"type": "error", "error": {}})
+
+    async def mock_connect(*args, **kwargs):
+        return mock_ws
+
+    with patch("app.services.openai_rt.websockets.connect", mock_connect):
+        with pytest.raises(RuntimeError, match="Unexpected first event"):
+            await connect_session()
+
+    mock_ws.close.assert_called_once()

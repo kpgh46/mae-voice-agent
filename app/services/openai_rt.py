@@ -1,0 +1,32 @@
+import json
+import websockets
+from websockets.asyncio.client import ClientConnection
+from app.config import settings
+
+_SYSTEM_PROMPT = "You are Mae, a voice agent for PITT OHIO"
+
+
+def _realtime_url() -> str:
+    base = settings.openai_base_url.rstrip("/")
+    base = base.replace("https://", "wss://").replace("http://", "ws://")
+    return f"{base}/realtime?model={settings.openai_model}"
+
+
+async def connect_session() -> ClientConnection:
+    """Open a Realtime WebSocket, wait for session.created, send session config."""
+    url = _realtime_url()
+    headers = {
+        "Authorization": f"Bearer {settings.openai_api_key}",
+        "OpenAI-Beta": "realtime=v1",
+    }
+    ws = await websockets.connect(url, additional_headers=headers)
+    msg = await ws.recv()
+    event = json.loads(msg)
+    if event.get("type") != "session.created":
+        await ws.close()
+        raise RuntimeError(f"Unexpected first event: {event.get('type')!r}")
+    await ws.send(json.dumps({
+        "type": "session.update",
+        "session": {"instructions": _SYSTEM_PROMPT},
+    }))
+    return ws
