@@ -5,3 +5,4 @@ __pycache__/
 transcripts/
 *.log
 .DS_Store
+.pytest_cache/

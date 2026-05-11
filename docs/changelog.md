@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-05-11 (2)
+- Wrapped `twilio_stream` WebSocket endpoint in try/except with `logger.exception("Call failed")` to log unhandled errors
+- Added `.pytest_cache/` to `.gitignore`
+- Created `requirements-dev.txt` with pytest==9.0.2 and anyio==4.13.0
+- Created `README.md` with project name, description, and setup/run/test instructions
+
 ## 2026-05-11
 - Project initialized with CLAUDE.md
 - Created Python 3.11 venv, requirements.txt with pinned versions (fastapi, uvicorn, httpx, python-dotenv, websockets, pydantic-settings)
