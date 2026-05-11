@@ -1,0 +1,64 @@
+import asyncio
+import json
+import logging
+
+from fastapi import WebSocket
+from starlette.websockets import WebSocketDisconnect
+from websockets.asyncio.client import ClientConnection
+from websockets.exceptions import ConnectionClosed
+
+logger = logging.getLogger(__name__)
+
+
+async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
+    """Bridge audio bidirectionally between Twilio Media Streams and OpenAI Realtime."""
+    stream_sid: str = ""
+
+    async def twilio_to_openai() -> None:
+        nonlocal stream_sid
+        try:
+            while True:
+                raw = await twilio_ws.receive_text()
+                msg = json.loads(raw)
+                event = msg.get("event")
+                if event == "start":
+                    stream_sid = msg["start"]["streamSid"]
+                elif event == "media":
+                    await openai_ws.send(json.dumps({
+                        "type": "input_audio_buffer.append",
+                        "audio": msg["media"]["payload"],
+                    }))
+                elif event == "stop":
+                    return
+        except WebSocketDisconnect:
+            pass
+
+    async def openai_to_twilio() -> None:
+        try:
+            while True:
+                raw = await openai_ws.recv()
+                msg = json.loads(raw)
+                if msg.get("type") == "response.audio.delta" and stream_sid:
+                    await twilio_ws.send_text(json.dumps({
+                        "event": "media",
+                        "streamSid": stream_sid,
+                        "media": {"payload": msg["delta"]},
+                    }))
+        except ConnectionClosed:
+            pass
+
+    tasks = [
+        asyncio.create_task(twilio_to_openai()),
+        asyncio.create_task(openai_to_twilio()),
+    ]
+    try:
+        done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for task in pending:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+    finally:
+        if not openai_ws.closed:
+            await openai_ws.close()
