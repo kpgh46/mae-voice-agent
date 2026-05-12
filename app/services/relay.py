@@ -7,6 +7,8 @@ from starlette.websockets import WebSocketDisconnect
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
+from app.services import tms
+
 logger = logging.getLogger(__name__)
 
 
@@ -38,12 +40,27 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
             while True:
                 raw = await openai_ws.recv()
                 msg = json.loads(raw)
-                if msg.get("type") == "response.audio.delta" and stream_sid:
+                msg_type = msg.get("type")
+
+                if msg_type == "response.audio.delta" and stream_sid:
                     await twilio_ws.send_text(json.dumps({
                         "event": "media",
                         "streamSid": stream_sid,
                         "media": {"payload": msg["delta"]},
                     }))
+                elif msg_type == "response.function_call_arguments.done":
+                    if msg.get("name") == "lookup_pickup":
+                        args = json.loads(msg["arguments"])
+                        result = tms.lookup_pickup(args["pickup_number"])
+                        await openai_ws.send(json.dumps({
+                            "type": "conversation.item.create",
+                            "item": {
+                                "type": "function_call_output",
+                                "call_id": msg["call_id"],
+                                "output": json.dumps(result),
+                            },
+                        }))
+                        await openai_ws.send(json.dumps({"type": "response.create"}))
         except ConnectionClosed:
             pass
 

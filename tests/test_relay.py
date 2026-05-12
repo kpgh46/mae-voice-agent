@@ -7,6 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 from websockets.exceptions import ConnectionClosedOK
 
 from app.services.relay import relay
+import app.services.relay as relay_module
 
 
 def _twilio_event(**kwargs) -> str:
@@ -27,6 +28,15 @@ def _stop_event() -> str:
 
 def _openai_audio_delta(delta: str = "RESPONSE_AUDIO") -> str:
     return json.dumps({"type": "response.audio.delta", "delta": delta})
+
+
+def _openai_tool_call_done(call_id: str = "call_123", pickup_number: str = "123456") -> str:
+    return json.dumps({
+        "type": "response.function_call_arguments.done",
+        "call_id": call_id,
+        "name": "lookup_pickup",
+        "arguments": json.dumps({"pickup_number": pickup_number}),
+    })
 
 
 def _make_openai_ws(*recv_returns) -> AsyncMock:
@@ -177,3 +187,67 @@ async def test_non_media_openai_events_ignored():
         await relay(twilio_ws, openai_ws)
 
     twilio_ws.send_text.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_tool_call_lookup_pickup_sends_result_to_openai():
+    """A lookup_pickup tool call triggers a function_call_output + response.create sent to OpenAI."""
+    twilio_ws = _make_twilio_ws(_start_event(), asyncio.CancelledError())
+    openai_ws = _make_openai_ws(
+        _openai_tool_call_done("call_abc", "123456"),
+        ConnectionClosedOK(None, None),
+    )
+    mock_result = {"status": "scheduled", "shipper_name": "Acme Manufacturing"}
+
+    with patch.object(relay_module.tms, "lookup_pickup", return_value=mock_result):
+        with patch.object(openai_ws, "closed", False):
+            await relay(twilio_ws, openai_ws)
+
+    assert openai_ws.send.call_count == 2
+    item_create = json.loads(openai_ws.send.call_args_list[0][0][0])
+    assert item_create["type"] == "conversation.item.create"
+    assert item_create["item"]["type"] == "function_call_output"
+    assert item_create["item"]["call_id"] == "call_abc"
+    assert json.loads(item_create["item"]["output"]) == mock_result
+
+    response_create = json.loads(openai_ws.send.call_args_list[1][0][0])
+    assert response_create["type"] == "response.create"
+
+    twilio_ws.send_text.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_tool_call_passes_pro_number_to_tms():
+    """The PRO number from the tool call arguments is passed to tms.lookup_pickup."""
+    twilio_ws = _make_twilio_ws(_start_event(), asyncio.CancelledError())
+    openai_ws = _make_openai_ws(
+        _openai_tool_call_done("call_xyz", "345678"),
+        ConnectionClosedOK(None, None),
+    )
+
+    with patch.object(relay_module.tms, "lookup_pickup", return_value={}) as mock_lookup:
+        with patch.object(openai_ws, "closed", False):
+            await relay(twilio_ws, openai_ws)
+
+    mock_lookup.assert_called_once_with("345678")
+
+
+@pytest.mark.anyio
+async def test_audio_forwarding_unaffected_by_tool_call():
+    """Audio events before and after a tool call are still forwarded to Twilio."""
+    twilio_ws = _make_twilio_ws(_start_event("SID_X"), asyncio.CancelledError())
+    openai_ws = _make_openai_ws(
+        _openai_audio_delta("AUDIO_BEFORE"),
+        _openai_tool_call_done(),
+        _openai_audio_delta("AUDIO_AFTER"),
+        ConnectionClosedOK(None, None),
+    )
+
+    with patch.object(relay_module.tms, "lookup_pickup", return_value={}):
+        with patch.object(openai_ws, "closed", False):
+            await relay(twilio_ws, openai_ws)
+
+    audio_sends = twilio_ws.send_text.call_args_list
+    assert len(audio_sends) == 2
+    assert json.loads(audio_sends[0][0][0])["media"]["payload"] == "AUDIO_BEFORE"
+    assert json.loads(audio_sends[1][0][0])["media"]["payload"] == "AUDIO_AFTER"
