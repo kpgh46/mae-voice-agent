@@ -3,8 +3,8 @@ import json
 import websockets
 from websockets.asyncio.client import ClientConnection
 from app.config import settings
-
-_SYSTEM_PROMPT = "You are Mae, a voice agent for PITT OHIO"
+from app.prompts.system import SYSTEM_PROMPT
+from app.prompts.tools import TOOLS
 
 
 def _realtime_url() -> str:
@@ -34,11 +34,13 @@ async def connect_session() -> ClientConnection:
         "type": "session.update",
         "session": {
             "modalities": ["text", "audio"],
-            "instructions": _SYSTEM_PROMPT,
+            "instructions": SYSTEM_PROMPT,
             "voice": settings.agent_voice,
             "input_audio_format": "g711_ulaw",
             "output_audio_format": "g711_ulaw",
             "turn_detection": {"type": "server_vad"},
+            "tools": TOOLS,
+            "tool_choice": "auto",
         },
     }))
     return ws
