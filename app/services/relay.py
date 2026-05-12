@@ -50,8 +50,12 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
                     }))
                 elif msg_type == "response.function_call_arguments.done":
                     if msg.get("name") == "lookup_pickup":
-                        args = json.loads(msg["arguments"])
-                        result = tms.lookup_pickup(args["pickup_number"])
+                        try:
+                            args = json.loads(msg["arguments"])
+                            result = tms.lookup_pickup(args["pickup_number"])
+                        except (KeyError, ValueError):
+                            logger.exception("Malformed tool call event: %s", msg)
+                            continue
                         await openai_ws.send(json.dumps({
                             "type": "conversation.item.create",
                             "item": {

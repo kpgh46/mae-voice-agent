@@ -251,3 +251,20 @@ async def test_audio_forwarding_unaffected_by_tool_call():
     assert len(audio_sends) == 2
     assert json.loads(audio_sends[0][0][0])["media"]["payload"] == "AUDIO_BEFORE"
     assert json.loads(audio_sends[1][0][0])["media"]["payload"] == "AUDIO_AFTER"
+
+
+@pytest.mark.anyio
+async def test_malformed_tool_call_does_not_crash_relay():
+    """A tool call event missing arguments or pickup_number is logged and skipped."""
+    twilio_ws = _make_twilio_ws(_start_event(), asyncio.CancelledError())
+    openai_ws = _make_openai_ws(
+        json.dumps({"type": "response.function_call_arguments.done", "name": "lookup_pickup"}),
+        ConnectionClosedOK(None, None),
+    )
+
+    with patch.object(openai_ws, "closed", False):
+        await relay(twilio_ws, openai_ws)
+
+    # Call survived — no send to OpenAI, no audio to Twilio
+    openai_ws.send.assert_not_called()
+    twilio_ws.send_text.assert_not_called()
