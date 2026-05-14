@@ -217,8 +217,8 @@ async def test_tool_call_lookup_pickup_sends_result_to_openai():
 
 
 @pytest.mark.anyio
-async def test_tool_call_passes_pro_number_to_tms():
-    """The PRO number from the tool call arguments is passed to tms.lookup_pickup."""
+async def test_tool_call_passes_pickup_number_to_tms():
+    """The pickup number from the tool call arguments is passed to tms.lookup_pickup."""
     twilio_ws = _make_twilio_ws(_start_event(), asyncio.CancelledError())
     openai_ws = _make_openai_ws(
         _openai_tool_call_done("call_xyz", "345678"),

@@ -66,7 +66,7 @@
 |---------|---------|-------|
 | Twilio | Receives inbound PSTN calls from Quinn. Streams audio to backend via Media Streams WebSocket. | Inbound number needed. Configure TwiML webhook to point at Container Apps. |
 | Twilio Phone Number | The number Quinn dials to reach your agent. | Must be provisioned and configured for inbound. |
-| PITT OHIO TMS | System of record for pickup data — PRO numbers, shipper/consignee details, pickup windows, driver status. | Integration complexity depends on available APIs. Mock this during development. |
+| PITT OHIO TMS | System of record for pickup data — pickup numbers, shipper/consignee details, pickup windows, driver status. | Integration complexity depends on available APIs. Mock this during development. |
 
 **What changed:** Twilio is now configured for inbound calls instead of outbound. The webhook fires when Quinn calls in, rather than the backend initiating calls.
 

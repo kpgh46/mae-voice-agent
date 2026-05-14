@@ -36,4 +36,4 @@ def test_no_freight_without_signature():
 def test_not_found():
     result = lookup_pickup("000000")
     assert result["error"] == "not_found"
-    assert result["pro_number"] == "000000"
+    assert result["pickup_number"] == "000000"

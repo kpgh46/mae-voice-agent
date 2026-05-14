@@ -42,8 +42,8 @@ _MOCK_PICKUPS = {
 }
 
 
-def lookup_pickup(pro_number: str) -> dict:
-    record = _MOCK_PICKUPS.get(pro_number)
+def lookup_pickup(pickup_number: str) -> dict:
+    record = _MOCK_PICKUPS.get(pickup_number)
     if record is None:
-        return {"error": "not_found", "pro_number": pro_number}
+        return {"error": "not_found", "pickup_number": pickup_number}
     return record
