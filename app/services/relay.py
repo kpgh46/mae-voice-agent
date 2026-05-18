@@ -18,6 +18,7 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
 
     async def twilio_to_openai() -> None:
         nonlocal stream_sid
+        media_count = 0
         try:
             while True:
                 raw = await twilio_ws.receive_text()
@@ -25,24 +26,39 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
                 event = msg.get("event")
                 if event == "start":
                     stream_sid = msg["start"]["streamSid"]
+                    logger.info("Twilio stream started sid=%s", stream_sid)
                 elif event == "media":
+                    media_count += 1
+                    if media_count == 1:
+                        logger.info("First Twilio media packet received")
                     await openai_ws.send(json.dumps({
                         "type": "input_audio_buffer.append",
                         "audio": msg["media"]["payload"],
                     }))
                 elif event == "stop":
+                    logger.info("Twilio stream stopped after %d media packets", media_count)
                     return
         except WebSocketDisconnect:
             pass
 
     async def openai_to_twilio() -> None:
+        audio_delta_count = 0
         try:
             while True:
                 raw = await openai_ws.recv()
                 msg = json.loads(raw)
                 msg_type = msg.get("type")
 
-                if msg_type == "response.audio.delta" and stream_sid:
+                if msg_type == "response.output_audio.delta":
+                    audio_delta_count += 1
+                    if audio_delta_count == 1:
+                        logger.info("First OpenAI audio delta received sid=%s", stream_sid)
+                elif msg_type == "error":
+                    logger.error("OpenAI error during call: %s", json.dumps(msg))
+                else:
+                    logger.info("OpenAI event: %s", msg_type)
+
+                if msg_type == "response.output_audio.delta" and stream_sid:
                     await twilio_ws.send_text(json.dumps({
                         "event": "media",
                         "streamSid": stream_sid,
@@ -52,7 +68,7 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
                     if msg.get("name") == "lookup_pickup":
                         try:
                             args = json.loads(msg["arguments"])
-                            result = tms.lookup_pickup(args["pickup_number"])
+                            result = tms.lookup_pickup(int(args["pkup_nbr"]))
                         except (KeyError, ValueError):
                             logger.exception("Malformed tool call event: %s", msg)
                             continue
@@ -84,5 +100,7 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
             if not task.cancelled() and task.exception():
                 logger.error("Relay task failed", exc_info=task.exception())
     finally:
-        if not openai_ws.closed:
+        try:
             await openai_ws.close()
+        except Exception:
+            pass

@@ -27,15 +27,15 @@ def _stop_event() -> str:
 
 
 def _openai_audio_delta(delta: str = "RESPONSE_AUDIO") -> str:
-    return json.dumps({"type": "response.audio.delta", "delta": delta})
+    return json.dumps({"type": "response.output_audio.delta", "delta": delta})
 
 
-def _openai_tool_call_done(call_id: str = "call_123", pickup_number: str = "123456") -> str:
+def _openai_tool_call_done(call_id: str = "call_123", pkup_nbr: int = 1001) -> str:
     return json.dumps({
         "type": "response.function_call_arguments.done",
         "call_id": call_id,
         "name": "lookup_pickup",
-        "arguments": json.dumps({"pickup_number": pickup_number}),
+        "arguments": json.dumps({"pkup_nbr": pkup_nbr}),
     })
 
 
@@ -93,7 +93,7 @@ async def test_multiple_twilio_media_chunks_all_forwarded():
 
 @pytest.mark.anyio
 async def test_openai_audio_forwarded_to_twilio():
-    """response.audio.delta from OpenAI is forwarded back to Twilio as a media event."""
+    """response.output_audio.delta from OpenAI is forwarded back to Twilio as a media event."""
     # Twilio side: send start then block until cancelled
     twilio_ws = _make_twilio_ws(
         _start_event("STREAM_99"),
@@ -172,7 +172,7 @@ async def test_openai_ws_closed_on_relay_exit():
 
 @pytest.mark.anyio
 async def test_non_media_openai_events_ignored():
-    """OpenAI events other than response.audio.delta are not forwarded to Twilio."""
+    """OpenAI events other than response.output_audio.delta are not forwarded to Twilio."""
     twilio_ws = _make_twilio_ws(
         _start_event(),
         asyncio.CancelledError(),
@@ -194,10 +194,10 @@ async def test_tool_call_lookup_pickup_sends_result_to_openai():
     """A lookup_pickup tool call triggers a function_call_output + response.create sent to OpenAI."""
     twilio_ws = _make_twilio_ws(_start_event(), asyncio.CancelledError())
     openai_ws = _make_openai_ws(
-        _openai_tool_call_done("call_abc", "123456"),
+        _openai_tool_call_done("call_abc", 1001),
         ConnectionClosedOK(None, None),
     )
-    mock_result = {"status": "scheduled", "shipper_name": "Acme Manufacturing"}
+    mock_result = {"pkup_status": "CURRENT", "ship_name": "ACME MANUFACTURING"}
 
     with patch.object(relay_module.tms, "lookup_pickup", return_value=mock_result):
         with patch.object(openai_ws, "closed", False):
@@ -221,7 +221,7 @@ async def test_tool_call_passes_pickup_number_to_tms():
     """The pickup number from the tool call arguments is passed to tms.lookup_pickup."""
     twilio_ws = _make_twilio_ws(_start_event(), asyncio.CancelledError())
     openai_ws = _make_openai_ws(
-        _openai_tool_call_done("call_xyz", "345678"),
+        _openai_tool_call_done("call_xyz", 1002),
         ConnectionClosedOK(None, None),
     )
 
@@ -229,7 +229,7 @@ async def test_tool_call_passes_pickup_number_to_tms():
         with patch.object(openai_ws, "closed", False):
             await relay(twilio_ws, openai_ws)
 
-    mock_lookup.assert_called_once_with("345678")
+    mock_lookup.assert_called_once_with(1002)
 
 
 @pytest.mark.anyio

@@ -18,10 +18,12 @@ async def test_connect_session_handles_session_created():
 
     assert ws is mock_ws
     mock_ws.recv.assert_called_once()
-    mock_ws.send.assert_called_once()
-    sent = json.loads(mock_ws.send.call_args[0][0])
-    assert sent["type"] == "session.update"
-    assert "Mae" in sent["session"]["instructions"]
+    assert mock_ws.send.call_count == 2
+    first_call = json.loads(mock_ws.send.call_args_list[0][0][0])
+    assert first_call["type"] == "session.update"
+    assert "Mae" in first_call["session"]["instructions"]
+    second_call = json.loads(mock_ws.send.call_args_list[1][0][0])
+    assert second_call["type"] == "response.create"
 
 
 @pytest.mark.anyio

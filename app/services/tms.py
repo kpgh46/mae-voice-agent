@@ -1,49 +1,65 @@
 _MOCK_PICKUPS = {
-    "123456": {
-        "status": "scheduled",
-        "shipper_name": "Acme Manufacturing",
-        "city": "Pittsburgh",
-        "state": "PA",
-        "pickup_window": {"start": "8:00 AM", "end": "12:00 PM"},
-        "attempted_date": "",
-        "attempted_time": "",
-        "signature_name": "",
+    1001: {
+        "pkup_nbr": 1001,
+        "pkup_status": "CURRENT",
+        "pkup_ready_dte": "2026-05-18T00:00:00.000",
+        "pkup_ready_tim": "09:00",
+        "pkup_close_tim": "15:30",
+        "pkup_made_dte": None,
+        "pkup_made_tim": None,
+        "ship_name": "ACME MANUFACTURING",
+        "ship_city": "PITTSBURGH",
+        "ship_state": "PA",
+        "PUSeqStatus": None,
+        "signature": None,
     },
-    "234567": {
-        "status": "rolled",
-        "shipper_name": "Steel Valley Goods",
-        "city": "Youngstown",
-        "state": "OH",
-        "pickup_window": {"start": "1:00 PM", "end": "4:00 PM"},
-        "attempted_date": "",
-        "attempted_time": "",
-        "signature_name": "",
+    1002: {
+        "pkup_nbr": 1002,
+        "pkup_status": "CURRENT",
+        "pkup_ready_dte": "2026-05-20T00:00:00.000",
+        "pkup_ready_tim": "13:00",
+        "pkup_close_tim": "16:00",
+        "pkup_made_dte": None,
+        "pkup_made_tim": None,
+        "ship_name": "STEEL VALLEY GOODS",
+        "ship_city": "YOUNGSTOWN",
+        "ship_state": "OH",
+        "PUSeqStatus": None,
+        "signature": None,
     },
-    "345678": {
-        "status": "no_freight",
-        "shipper_name": "Lakefront Distributors",
-        "city": "Cleveland",
-        "state": "OH",
-        "pickup_window": {},
-        "attempted_date": "May 11, 2026",
-        "attempted_time": "10:30 AM",
-        "signature_name": "J. Roberts",
+    1003: {
+        "pkup_nbr": 1003,
+        "pkup_status": "COMPLETE",
+        "pkup_ready_dte": "2026-05-17T00:00:00.000",
+        "pkup_ready_tim": "08:00",
+        "pkup_close_tim": "12:00",
+        "pkup_made_dte": "2026-05-17T00:00:00.000",
+        "pkup_made_tim": "10:30",
+        "ship_name": "LAKEFRONT DISTRIBUTORS",
+        "ship_city": "CLEVELAND",
+        "ship_state": "OH",
+        "PUSeqStatus": 89,
+        "signature": "J. ROBERTS",
     },
-    "456789": {
-        "status": "no_freight",
-        "shipper_name": "Penn Basin Supply",
-        "city": "Erie",
-        "state": "PA",
-        "pickup_window": {},
-        "attempted_date": "May 12, 2026",
-        "attempted_time": "2:15 PM",
-        "signature_name": "",  # triggers "we do not have this information noted"
+    1004: {
+        "pkup_nbr": 1004,
+        "pkup_status": "COMPLETE",
+        "pkup_ready_dte": "2026-05-17T00:00:00.000",
+        "pkup_ready_tim": "08:00",
+        "pkup_close_tim": "12:00",
+        "pkup_made_dte": "2026-05-17T00:00:00.000",
+        "pkup_made_tim": "14:15",
+        "ship_name": "PENN BASIN SUPPLY",
+        "ship_city": "ERIE",
+        "ship_state": "PA",
+        "PUSeqStatus": 89,
+        "signature": None,
     },
 }
 
 
-def lookup_pickup(pickup_number: str) -> dict:
-    record = _MOCK_PICKUPS.get(pickup_number)
+def lookup_pickup(pkup_nbr: int) -> dict:
+    record = _MOCK_PICKUPS.get(pkup_nbr)
     if record is None:
-        return {"error": "not_found", "pickup_number": pickup_number}
+        return {"error": "not_found", "pkup_nbr": pkup_nbr}
     return record

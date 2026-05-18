@@ -8,12 +8,12 @@ TOOLS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "pickup_number": {
-                    "type": "string",
+                "pkup_nbr": {
+                    "type": "integer",
                     "description": "The pickup number provided by the caller.",
                 },
             },
-            "required": ["pickup_number"],
+            "required": ["pkup_nbr"],
         },
     }
 ]

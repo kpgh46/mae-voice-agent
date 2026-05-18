@@ -1,10 +1,13 @@
 import asyncio
 import json
+import logging
 import websockets
 from websockets.asyncio.client import ClientConnection
 from app.config import settings
 from app.prompts.system import SYSTEM_PROMPT
 from app.prompts.tools import TOOLS
+
+logger = logging.getLogger(__name__)
 
 
 def _realtime_url() -> str:
@@ -18,7 +21,6 @@ async def connect_session() -> ClientConnection:
     url = _realtime_url()
     headers = {
         "Authorization": f"Bearer {settings.openai_api_key}",
-        "OpenAI-Beta": "realtime=v1",
     }
     ws = await websockets.connect(url, additional_headers=headers)
     try:
@@ -29,18 +31,27 @@ async def connect_session() -> ClientConnection:
     event = json.loads(msg)
     if event.get("type") != "session.created":
         await ws.close()
+        logger.error("OpenAI Realtime error: %s", json.dumps(event))
         raise RuntimeError(f"Unexpected first event: {event.get('type')!r}")
     await ws.send(json.dumps({
         "type": "session.update",
         "session": {
-            "modalities": ["text", "audio"],
+            "type": "realtime",
+            "output_modalities": ["audio"],
             "instructions": SYSTEM_PROMPT,
-            "voice": settings.agent_voice,
-            "input_audio_format": "g711_ulaw",
-            "output_audio_format": "g711_ulaw",
-            "turn_detection": {"type": "server_vad"},
+            "audio": {
+                "input": {
+                    "format": {"type": "audio/pcmu"},
+                    "turn_detection": {"type": "server_vad"},
+                },
+                "output": {
+                    "format": {"type": "audio/pcmu"},
+                    "voice": settings.agent_voice,
+                },
+            },
             "tools": TOOLS,
             "tool_choice": "auto",
         },
     }))
+    await ws.send(json.dumps({"type": "response.create"}))
     return ws

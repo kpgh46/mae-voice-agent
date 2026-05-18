@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-05-18
+- `tms.py`: replaced abstract mock data with real TMS field names from `pkup` (header) and `pkupship` (detail) tables; `lookup_pickup` now accepts `pkup_nbr: int`; four mock entries cover scheduled today (1001), rolled (1002), no-freight with signature (1003), and no-freight without signature (1004); not-found error returns `pkup_nbr` instead of `pickup_number`
+- `tools.py`: renamed tool parameter from `pickup_number` (string) to `pkup_nbr` (integer) to match TMS schema
+- `system.py`: updated branching logic to use real field names (`pkup_status`, `pkup_ready_dte`, `pkup_ready_tim`, `pkup_close_tim`, `pkup_made_dte`, `pkup_made_tim`, `PUSeqStatus`, `signature`, `ship_name`, `ship_city`, `ship_state`); rolled branch checks `pkup_status == CURRENT` and future `pkup_ready_dte`; scheduled-today checks `pkup_status == CURRENT` and today's `pkup_ready_dte`; no-freight checks `pkup_status == COMPLETE` and `PUSeqStatus == 89`
+- `relay.py`: updated tool call handler to extract `pkup_nbr` (int) instead of `pickup_number` (str)
+- `test_tms.py` / `test_relay.py`: updated all assertions and fixtures to match new field names and integer `pkup_nbr`
+
 ## 2026-05-11 (3)
 - Removed duplicate `realtime_model` setting from config.py; `openai_model` / `OPENAI_MODEL` is the single source of truth; removed `REALTIME_MODEL` from `.env.example`
 - Added `extra = "ignore"` to Settings model_config so unrecognized env vars (e.g. `PUBLIC_URL`) don't cause startup failures
