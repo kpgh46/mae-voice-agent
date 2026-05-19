@@ -1,10 +1,12 @@
 import logging
+from uuid import uuid4
 
 from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import Response
 
 from app.services.openai_rt import connect_session
 from app.services.relay import relay
+from app.services.transcripts import TranscriptCollector
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -28,8 +30,12 @@ async def incoming_call(request: Request):
 @router.websocket("/ws/twilio")
 async def twilio_stream(websocket: WebSocket):
     await websocket.accept()
+    call_id = str(uuid4())
+    collector = TranscriptCollector()
     try:
         openai_ws = await connect_session()
-        await relay(websocket, openai_ws)
+        await relay(websocket, openai_ws, collector)
     except Exception:
         logger.exception("Call failed")
+    finally:
+        collector.save(call_id)

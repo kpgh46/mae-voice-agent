@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from typing import Optional
 
 from fastapi import WebSocket
 from starlette.websockets import WebSocketDisconnect
@@ -8,11 +9,12 @@ from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
 from app.services import tms
+from app.services.transcripts import TranscriptCollector
 
 logger = logging.getLogger(__name__)
 
 
-async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
+async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Optional[TranscriptCollector] = None) -> None:
     """Bridge audio bidirectionally between Twilio Media Streams and OpenAI Realtime."""
     stream_sid: str = ""
 
@@ -57,6 +59,9 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection) -> None:
                     logger.error("OpenAI error during call: %s", json.dumps(msg))
                 else:
                     logger.info("OpenAI event: %s", msg_type)
+
+                if collector is not None:
+                    collector.add_event(msg)
 
                 if msg_type == "response.output_audio.delta" and stream_sid:
                     await twilio_ws.send_text(json.dumps({
