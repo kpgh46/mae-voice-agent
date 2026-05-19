@@ -3,7 +3,8 @@ TOOLS = [
         "type": "function",
         "name": "lookup_pickup",
         "description": (
-            "Look up a pickup number in the PITT OHIO TMS and return shipment status data."
+            "Look up a pickup number in the PITT OHIO TMS. Returns shipper name, city, state, "
+            "pickup status, ready date/time, close time, and completion details."
         ),
         "parameters": {
             "type": "object",
