@@ -63,7 +63,7 @@ All config via env vars. See `.env.example`. Never hardcode secrets.
 
 - `OPENAI_API_KEY` — OpenAI key (dev) or omitted when using Managed Identity (prod)
 - `OPENAI_BASE_URL` — `https://api.openai.com/v1` (dev) or Azure Foundry endpoint (prod)
-- `OPENAI_MODEL` — `gpt-4o-realtime-preview` (dev) or Foundry deployment name (prod)
+- `OPENAI_MODEL` — `gpt-realtime-1.5` default (dev) or Foundry deployment name (prod)
 - `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` — Twilio credentials
 - `TWILIO_PHONE_NUMBER` — Inbound number Quinn dials
 - `TMS_CONNECTION_STRING` — SQL Server connection string for TMS (prod only, mocked locally)
@@ -78,6 +78,8 @@ All config via env vars. See `.env.example`. Never hardcode secrets.
 - Mae's system prompt includes the full script branching: rolled/rescheduled, no freight, scheduled today. Tool results from TMS determine which branch.
 - Transcripts are assembled from OpenAI Realtime conversation events during the call and written to Blob Storage as JSON when the call ends. Organize blobs by date/call ID (e.g. `transcripts/2026-05-05/call-abc123.json`). In local dev, write to a `transcripts/` directory instead of Blob Storage.
 - Twilio webhook signature validation is required before production deployment. `/twilio/incoming` currently accepts any request without validating the `X-Twilio-Signature` header. Use `twilio.request_validator.RequestValidator` to validate all inbound webhooks before going live.
+- The session.update format in `openai_rt.py` uses a non-standard nested `audio` object (not the flat format in OpenAI docs). When migrating to Azure AI Foundry, re-validate the session config — standard parameters like top-level `input_audio_transcription` and combined `output_modalities: ["audio", "text"]` were rejected by the current API. Also re-verify transcript event types (`response.output_audio_transcript.done`, `conversation.item.input_audio_transcription.completed`) via live logging, as Foundry may emit different event names.
+- `transcripts.save()` is synchronous. When swapping to Azure Blob Storage, it must become `async def save()` and be awaited in `twilio.py`'s `finally` block.
 
 ## Coding Principles
 
