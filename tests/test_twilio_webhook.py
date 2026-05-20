@@ -26,7 +26,7 @@ def test_ws_twilio_accepts_and_calls_relay():
     mock_openai_ws = MagicMock()
     relay_calls = []
 
-    async def fake_relay(twilio_ws, openai_ws):
+    async def fake_relay(twilio_ws, openai_ws, collector=None):
         relay_calls.append(openai_ws)
 
     with patch("app.api.twilio.connect_session", new_callable=AsyncMock, return_value=mock_openai_ws):

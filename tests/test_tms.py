@@ -7,7 +7,7 @@ def test_scheduled_today():
     assert result["pkup_ready_dte"] == "2026-05-18T00:00:00.000"
     assert result["ship_name"] == "ACME MANUFACTURING"
     assert result["ship_city"] == "PITTSBURGH"
-    assert result["ship_state"] == "PA"
+    assert result["ship_state"] == "Pennsylvania"
     assert result["pkup_ready_tim"] == "09:00"
     assert result["pkup_close_tim"] == "15:30"
 
