@@ -18,6 +18,7 @@ async def test_connect_session_handles_session_created():
 
     assert ws is mock_ws
     mock_ws.recv.assert_called_once()
+    # Expect exactly 2 sends: session.update (config) then response.create (greeting trigger).
     assert mock_ws.send.call_count == 2
     first_call = json.loads(mock_ws.send.call_args_list[0][0][0])
     assert first_call["type"] == "session.update"

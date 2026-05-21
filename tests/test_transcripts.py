@@ -71,6 +71,7 @@ def test_add_event_each_has_timestamp():
 # --- save ---
 
 def test_save_creates_file(tmp_path, monkeypatch):
+    # TranscriptCollector writes to a relative path; chdir prevents polluting the project tree.
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
     collector.save("call-abc123")
@@ -81,7 +82,7 @@ def test_save_creates_file(tmp_path, monkeypatch):
 
 
 def test_save_file_has_correct_structure(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(tmp_path)  # same reason as test_save_creates_file
     collector = TranscriptCollector()
     collector.add_event(_mae_transcript_event("Mae speaking."))
     collector.save("call-xyz")

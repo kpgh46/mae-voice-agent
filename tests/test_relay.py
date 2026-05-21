@@ -60,7 +60,7 @@ async def test_twilio_audio_forwarded_to_openai():
         _media_event("CHUNK_1"),
         _stop_event(),
     )
-    # OpenAI side blocks until cancelled after Twilio stops
+    # CancelledError simulates the OpenAI pump being cancelled by FIRST_COMPLETED when Twilio stops.
     openai_ws = _make_openai_ws(asyncio.CancelledError())
 
     with patch.object(openai_ws, "closed", False):

@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def _realtime_url() -> str:
+    # The base URL is configured as https/http, but Realtime uses WebSockets.
     base = settings.openai_base_url.rstrip("/")
     base = base.replace("https://", "wss://").replace("http://", "ws://")
     return f"{base}/realtime?model={settings.openai_model}"
@@ -24,6 +25,7 @@ async def connect_session() -> ClientConnection:
     }
     ws = await websockets.connect(url, additional_headers=headers)
     try:
+        # Timeout prevents a hung call if the API never sends session.created.
         msg = await asyncio.wait_for(ws.recv(), timeout=10.0)
     except asyncio.TimeoutError:
         await ws.close()
@@ -33,6 +35,8 @@ async def connect_session() -> ClientConnection:
         await ws.close()
         logger.error("OpenAI Realtime error: %s", json.dumps(event))
         raise RuntimeError(f"Unexpected first event: {event.get('type')!r}")
+    # NOTE: Nested `audio` object is non-standard (OpenAI docs show flat format).
+    # The flat format was rejected by the live API; re-validate when migrating to Azure AI Foundry.
     await ws.send(json.dumps({
         "type": "session.update",
         "session": {
@@ -54,5 +58,6 @@ async def connect_session() -> ClientConnection:
             "tool_choice": "auto",
         },
     }))
+    # response.create triggers Mae's opening greeting immediately after session setup.
     await ws.send(json.dumps({"type": "response.create"}))
     return ws

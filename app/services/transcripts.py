@@ -5,10 +5,12 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+# Only these three event types carry human-readable content; everything else (audio deltas,
+# session state updates, etc.) is discarded to keep transcripts readable and small.
 _TRACKED_EVENTS = frozenset({
-    "conversation.item.input_audio_transcription.completed",
-    "response.function_call_arguments.done",
-    "response.output_audio_transcript.done",
+    "conversation.item.input_audio_transcription.completed",  # Quinn's speech
+    "response.function_call_arguments.done",                  # TMS lookup calls (Mae action)
+    "response.output_audio_transcript.done",                  # Mae's speech
 })
 
 
@@ -50,6 +52,7 @@ class TranscriptCollector:
 
     def save(self, call_id: str) -> None:
         end_time = datetime.now(timezone.utc)
+        # Use start_time for the directory so calls that run past midnight land in the right date folder.
         date_str = self._start_time.strftime("%Y-%m-%d")
         path = Path("transcripts") / date_str / f"{call_id}.json"
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,3 +1,5 @@
+# In production, lookup_pickup queries PITT OHIO's TMS SQL Server via pyodbc/pymssql.
+# This dict stands in for that query during local development.
 _MOCK_PICKUPS = {
     1001: {
         "pkup_nbr": 1001,
@@ -58,6 +60,7 @@ _MOCK_PICKUPS = {
 }
 
 
+# TMS stores state as a two-letter abbreviation; Mae speaks the full name to Quinn.
 _STATE_NAMES = {
     "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas",
     "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware",
@@ -79,6 +82,6 @@ def lookup_pickup(pkup_nbr: int) -> dict:
     record = _MOCK_PICKUPS.get(pkup_nbr)
     if record is None:
         return {"error": "not_found", "pkup_nbr": pkup_nbr}
-    result = dict(record)
+    result = dict(record)  # copy before mutating; _MOCK_PICKUPS entries are shared dicts
     result["ship_state"] = _STATE_NAMES.get(result["ship_state"], result["ship_state"])
     return result

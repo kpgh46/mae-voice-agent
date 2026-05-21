@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 
 async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Optional[TranscriptCollector] = None) -> None:
     """Bridge audio bidirectionally between Twilio Media Streams and OpenAI Realtime."""
+    # stream_sid arrives in the Twilio "start" event, not at connection time.
+    # Shared via nonlocal so openai_to_twilio can include it in outbound media events.
     stream_sid: str = ""
 
     async def twilio_to_openai() -> None:
@@ -94,17 +96,19 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
         asyncio.create_task(openai_to_twilio()),
     ]
     try:
+        # FIRST_COMPLETED: if either side disconnects, cancel the other so the call exits cleanly.
         done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in pending:
             task.cancel()
             try:
-                await task
+                await task  # drain CancelledError so it doesn't surface as unhandled
             except asyncio.CancelledError:
                 pass
         for task in done:
             if not task.cancelled() and task.exception():
                 logger.error("Relay task failed", exc_info=task.exception())
     finally:
+        # Twilio WS is managed by FastAPI and closes on its own; OpenAI WS must be closed explicitly.
         try:
             await openai_ws.close()
         except Exception:

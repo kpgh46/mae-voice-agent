@@ -18,6 +18,7 @@ def test_incoming_call_returns_stream_twiml():
 
 
 def test_incoming_call_stream_url_matches_request_host():
+    # Twilio dials back the stream URL, so it must match the public host (ngrok, load balancer, etc.).
     response = client.post("/twilio/incoming", headers={"host": "example.ngrok.io"})
     assert "example.ngrok.io/ws/twilio" in response.text
 

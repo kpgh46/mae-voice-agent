@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 
 @router.post("/twilio/incoming")
 async def incoming_call(request: Request):
+    # Use x-forwarded-proto rather than request.url.scheme: the app runs behind a proxy,
+    # so request.url.scheme is always "http" even in production where Twilio requires wss://.
     forwarded_proto = request.headers.get("x-forwarded-proto", request.url.scheme)
     scheme = "wss" if forwarded_proto == "https" else "ws"
     host = request.headers.get("host", request.url.netloc)
@@ -38,6 +40,7 @@ async def twilio_stream(websocket: WebSocket):
     except Exception:
         logger.exception("Call failed")
     finally:
+        # Save transcript in finally so the call record is preserved even when relay raises.
         try:
             collector.save(call_id)
         except Exception:
