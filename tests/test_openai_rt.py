@@ -22,7 +22,7 @@ async def test_connect_session_handles_session_created():
     assert mock_ws.send.call_count == 2
     first_call = json.loads(mock_ws.send.call_args_list[0][0][0])
     assert first_call["type"] == "session.update"
-    assert "Mae" in first_call["session"]["instructions"]
+    assert "Sloane" in first_call["session"]["instructions"]
     second_call = json.loads(mock_ws.send.call_args_list[1][0][0])
     assert second_call["type"] == "response.create"
 

@@ -9,8 +9,8 @@ logger = logging.getLogger(__name__)
 # session state updates, etc.) is discarded to keep transcripts readable and small.
 _TRACKED_EVENTS = frozenset({
     "conversation.item.input_audio_transcription.completed",  # Quinn's speech
-    "response.function_call_arguments.done",                  # TMS lookup calls (Mae action)
-    "response.output_audio_transcript.done",                  # Mae's speech
+    "response.function_call_arguments.done",                  # TMS lookup calls (Sloane action)
+    "response.output_audio_transcript.done",                  # Sloane's speech
 })
 
 
@@ -37,7 +37,7 @@ class TranscriptCollector:
         elif msg_type == "response.function_call_arguments.done":
             self._events.append({
                 "timestamp": timestamp,
-                "speaker": "mae",
+                "speaker": "sloane",
                 "type": msg_type,
                 "content": {"function": event.get("name"), "arguments": event.get("arguments")},
             })
@@ -45,7 +45,7 @@ class TranscriptCollector:
         elif msg_type == "response.output_audio_transcript.done":
             self._events.append({
                 "timestamp": timestamp,
-                "speaker": "mae",
+                "speaker": "sloane",
                 "type": msg_type,
                 "content": event.get("transcript", ""),
             })

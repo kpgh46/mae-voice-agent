@@ -8,7 +8,7 @@ def _quinn_transcript_event(transcript: str) -> dict:
     return {"type": "conversation.item.input_audio_transcription.completed", "transcript": transcript}
 
 
-def _mae_transcript_event(transcript: str) -> dict:
+def _sloane_transcript_event(transcript: str) -> dict:
     return {"type": "response.output_audio_transcript.done", "transcript": transcript}
 
 
@@ -28,9 +28,9 @@ def test_add_event_quinn_transcript():
 
 def test_add_event_mae_transcript():
     collector = TranscriptCollector()
-    collector.add_event(_mae_transcript_event("Your pickup has been rolled to tomorrow."))
+    collector.add_event(_sloane_transcript_event("Your pickup has been rolled to tomorrow."))
     assert len(collector._events) == 1
-    assert collector._events[0]["speaker"] == "mae"
+    assert collector._events[0]["speaker"] == "sloane"
     assert collector._events[0]["content"] == "Your pickup has been rolled to tomorrow."
 
 
@@ -38,7 +38,7 @@ def test_add_event_stores_tool_call():
     collector = TranscriptCollector()
     collector.add_event(_tool_call_event("lookup_pickup", '{"pkup_nbr": 1001}'))
     assert len(collector._events) == 1
-    assert collector._events[0]["speaker"] == "mae"
+    assert collector._events[0]["speaker"] == "sloane"
     assert collector._events[0]["content"]["function"] == "lookup_pickup"
     assert collector._events[0]["content"]["arguments"] == '{"pkup_nbr": 1001}'
 
@@ -54,7 +54,7 @@ def test_add_event_ignores_untracked_events():
 def test_add_event_preserves_order():
     collector = TranscriptCollector()
     collector.add_event(_quinn_transcript_event("first"))
-    collector.add_event(_mae_transcript_event("second"))
+    collector.add_event(_sloane_transcript_event("second"))
     collector.add_event(_tool_call_event())
     assert len(collector._events) == 3
     assert collector._events[0]["content"] == "first"
@@ -64,7 +64,7 @@ def test_add_event_preserves_order():
 
 def test_add_event_each_has_timestamp():
     collector = TranscriptCollector()
-    collector.add_event(_mae_transcript_event("hello"))
+    collector.add_event(_sloane_transcript_event("hello"))
     assert "timestamp" in collector._events[0]
 
 
@@ -84,7 +84,7 @@ def test_save_creates_file(tmp_path, monkeypatch):
 def test_save_file_has_correct_structure(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # same reason as test_save_creates_file
     collector = TranscriptCollector()
-    collector.add_event(_mae_transcript_event("Mae speaking."))
+    collector.add_event(_sloane_transcript_event("Sloane speaking."))
     collector.save("call-xyz")
 
     date_str = collector._start_time.strftime("%Y-%m-%d")
@@ -95,8 +95,8 @@ def test_save_file_has_correct_structure(tmp_path, monkeypatch):
     assert "end_time" in data
     assert isinstance(data["duration_seconds"], float)
     assert len(data["events"]) == 1
-    assert data["events"][0]["content"] == "Mae speaking."
-    assert data["events"][0]["speaker"] == "mae"
+    assert data["events"][0]["content"] == "Sloane speaking."
+    assert data["events"][0]["speaker"] == "sloane"
 
 
 def test_save_empty_collector(tmp_path, monkeypatch):
@@ -113,7 +113,7 @@ def test_save_multiple_events_in_order(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
     collector.add_event(_quinn_transcript_event("hello quinn"))
-    collector.add_event(_mae_transcript_event("hello mae"))
+    collector.add_event(_sloane_transcript_event("hello sloane"))
     collector.add_event(_tool_call_event())
     collector.save("call-multi")
 
@@ -121,5 +121,5 @@ def test_save_multiple_events_in_order(tmp_path, monkeypatch):
     data = json.loads((tmp_path / "transcripts" / date_str / "call-multi.json").read_text())
     assert len(data["events"]) == 3
     assert data["events"][0]["speaker"] == "quinn"
-    assert data["events"][1]["speaker"] == "mae"
+    assert data["events"][1]["speaker"] == "sloane"
     assert data["events"][2]["type"] == "response.function_call_arguments.done"

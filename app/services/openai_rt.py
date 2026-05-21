@@ -4,7 +4,7 @@ import logging
 import websockets
 from websockets.asyncio.client import ClientConnection
 from app.config import settings
-from app.prompts.system import SYSTEM_PROMPT
+from app.prompts.system import build_system_prompt
 from app.prompts.tools import TOOLS
 
 logger = logging.getLogger(__name__)
@@ -42,7 +42,7 @@ async def connect_session() -> ClientConnection:
         "session": {
             "type": "realtime",
             "output_modalities": ["audio"],
-            "instructions": SYSTEM_PROMPT,
+            "instructions": build_system_prompt(),
             "audio": {
                 "input": {
                     "format": {"type": "audio/pcmu"},
@@ -58,6 +58,6 @@ async def connect_session() -> ClientConnection:
             "tool_choice": "auto",
         },
     }))
-    # response.create triggers Mae's opening greeting immediately after session setup.
+    # response.create triggers Sloane's opening greeting immediately after session setup.
     await ws.send(json.dumps({"type": "response.create"}))
     return ws

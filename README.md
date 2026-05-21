@@ -1,4 +1,4 @@
-# Mae Voice Agent
+# Sloane Voice Agent
 
 Inbound voice agent that answers calls from Quinn (CH Robinson's bot) and provides pickup status updates via Twilio and OpenAI Realtime.
 

@@ -1,6 +1,6 @@
-# Mae — Quinn Voice Agent
+# Sloane — Quinn Voice Agent
 
-Inbound voice agent named **Mae** that answers calls from Quinn (CH Robinson's bot) to provide pickup status updates. Quinn calls our Twilio number, audio relays through our FastAPI backend to OpenAI Realtime via WebSocket. Backend looks up pickup data in PITT OHIO's TMS (internal SQL Server, read-only) and Mae responds following a standardized script.
+Inbound voice agent named **Sloane** that answers calls from Quinn (CH Robinson's bot) to provide pickup status updates. Quinn calls our Twilio number, audio relays through our FastAPI backend to OpenAI Realtime via WebSocket. Backend looks up pickup data in PITT OHIO's TMS (internal SQL Server, read-only) and Sloane responds following a standardized script.
 
 ## Architecture
 
@@ -54,7 +54,7 @@ docker run --env-file .env -p 8000:8000 mae-voice-agent
 4. relay.py bridges audio bidirectionally between the two WebSockets
 5. Quinn provides pickup number → OpenAI fires lookup_pickup tool_call
 6. Backend queries TMS SQL Server → returns tool_result to OpenAI
-7. Mae responds per script (rolled/rescheduled, no freight, or scheduled today)
+7. Sloane responds per script (rolled/rescheduled, no freight, or scheduled today)
 8. Call ends → both WebSockets close → transcript archived to Blob Storage → metrics to App Insights
 
 ## Environment Config
@@ -74,8 +74,8 @@ All config via env vars. See `.env.example`. Never hardcode secrets.
 - relay.py is the hardest part. It must handle: audio format conversion between Twilio (mulaw 8kHz) and OpenAI (PCM 16kHz), connection drops on either side mid-call, and graceful cleanup when one WebSocket closes.
 - Twilio Media Streams sends audio as base64-encoded mulaw. OpenAI Realtime expects base64-encoded PCM. You may need to transcode.
 - The TMS database is on PITT OHIO's internal network. In local dev, mock it. In production, Container Apps needs network access (private endpoint or VPN).
-- Quinn always opens with the same greeting. Mae's system prompt should expect this and not re-introduce.
-- Mae's system prompt includes the full script branching: rolled/rescheduled, no freight, scheduled today. Tool results from TMS determine which branch.
+- Quinn always opens with the same greeting. Sloane's system prompt should expect this and not re-introduce.
+- Sloane's system prompt includes the full script branching: rolled/rescheduled, no freight, scheduled today. Tool results from TMS determine which branch.
 - Transcripts are assembled from OpenAI Realtime conversation events during the call and written to Blob Storage as JSON when the call ends. Organize blobs by date/call ID (e.g. `transcripts/2026-05-05/call-abc123.json`). In local dev, write to a `transcripts/` directory instead of Blob Storage.
 - Twilio webhook signature validation is required before production deployment. `/twilio/incoming` currently accepts any request without validating the `X-Twilio-Signature` header. Use `twilio.request_validator.RequestValidator` to validate all inbound webhooks before going live.
 - The session.update format in `openai_rt.py` uses a non-standard nested `audio` object (not the flat format in OpenAI docs). When migrating to Azure AI Foundry, re-validate the session config — standard parameters like top-level `input_audio_transcription` and combined `output_modalities: ["audio", "text"]` were rejected by the current API. Also re-verify transcript event types (`response.output_audio_transcript.done`, `conversation.item.input_audio_transcription.completed`) via live logging, as Foundry may emit different event names.

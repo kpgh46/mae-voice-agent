@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     twilio_auth_token: str = ""
     twilio_phone_number: str = ""
 
-    agent_name: str = "Mae"
+    agent_name: str = "Sloane"
     inbound_agent_name: str = "Quinn"
     agent_voice: str = "alloy"
 
