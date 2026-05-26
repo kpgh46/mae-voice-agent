@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- `tools/test_bot/` — Quinn test bot that simulates an inbound call from CH Robinson's bot for automated end-to-end testing. Places an outbound Twilio call to Sloane's number, runs an OpenAI Realtime session as Quinn following a scenario script, relays audio via Twilio, and saves a transcript to `tools/test_bot/results/`. Run with `python tools/test_bot/caller.py --scenario <name>` from the project root. Requires `TEST_BOT_TWILIO_NUMBER` and `TEST_BOT_HOST` in `.env`; for local dev run `cloudflared tunnel --url http://localhost:8001` to get a public URL for `TEST_BOT_HOST`. `twilio` added to `requirements-dev.txt`.
+- `tools/test_bot/scenarios/` — Six scenario scripts: `happy_path_rolled`, `happy_path_no_freight`, `happy_path_scheduled`, `pickup_not_found`, `wrong_shipper`, `off_script`.
+
 ### Changed
 - `app/services/openai_rt.py` — added `transcription: {model: "whisper-1"}` inside `audio.input` to enable Quinn's speech transcription.
 - `app/services/transcripts.py` — corrected captured event types to match actual OpenAI Realtime API events: `conversation.item.input_audio_transcription.completed` for Quinn's speech and `response.output_audio_transcript.done` for Sloane's speech.
