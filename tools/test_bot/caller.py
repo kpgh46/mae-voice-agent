@@ -181,14 +181,22 @@ async def relay_quinn(twilio_ws: WebSocket, openai_ws: ClientConnection, events:
                 if msg_type == "response.done":
                     state["quinn_responding"] = False
                 if msg_type in _TRANSCRIPT_EVENTS:
+                    speaker = "sloane" if "input_audio" in msg_type else "quinn"
+                    content = msg.get("transcript", "")
                     events.append({
                         "timestamp": datetime.now(timezone.utc).isoformat(),
                         "type": msg_type,
                         # input_audio_transcription = Sloane speaking (Quinn heard it)
                         # output_audio_transcript = Quinn speaking
-                        "speaker": "sloane" if "input_audio" in msg_type else "quinn",
-                        "content": msg.get("transcript", ""),
+                        "speaker": speaker,
+                        "content": content,
                     })
+                    content_lower = content.lower()
+                    if (speaker == "sloane"
+                            and ("goodbye" in content_lower or "have a great day" in content_lower)):
+                        logger.info("Sloane said goodbye, closing relay in 5 seconds")
+                        await asyncio.sleep(5)
+                        return
                 if msg_type == "response.output_audio.delta" and stream_sid:
                     await twilio_ws.send_text(json.dumps({
                         "event": "media",
