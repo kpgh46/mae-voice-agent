@@ -12,6 +12,7 @@ Set TEST_BOT_HOST to the hostname printed by that command (e.g. abc123.trycloudf
 
 import argparse
 import asyncio
+import base64
 import json
 import logging
 import sys
@@ -53,6 +54,20 @@ def load_scenario(name: str) -> str:
     return path.read_text().strip()
 
 
+def _is_mulaw_silence(audio_b64: str, threshold: float = 0.85) -> bool:
+    """Returns True if the audio chunk is effectively silent.
+
+    In transmitted G.711 μ-law, bits 6-4 of each byte represent the amplitude segment
+    (inverted from the pre-XOR value). When all three bits are set (mask 0x70 == 0x70),
+    the byte is in segment 0 — the quietest range. Silence packets are filled with these.
+    """
+    data = base64.b64decode(audio_b64)
+    if not data:
+        return True
+    quiet = sum(1 for b in data if (b & 0x70) == 0x70)
+    return quiet / len(data) >= threshold
+
+
 def _realtime_url() -> str:
     base = app_settings.openai_base_url.rstrip("/")
     base = base.replace("https://", "wss://").replace("http://", "ws://")
@@ -62,18 +77,22 @@ def _realtime_url() -> str:
 async def connect_quinn_session(prompt: str) -> ClientConnection:
     """Open an OpenAI Realtime session configured with Quinn's scenario prompt."""
     url = _realtime_url()
+    logger.info("connect_quinn_session: connecting to %s", url)
     headers = {"Authorization": f"Bearer {app_settings.openai_api_key}"}
     ws = await websockets.connect(url, additional_headers=headers)
+    logger.info("connect_quinn_session: WebSocket open, waiting for session.created")
     try:
         msg = await asyncio.wait_for(ws.recv(), timeout=10.0)
     except asyncio.TimeoutError:
         await ws.close()
         raise RuntimeError("Timed out waiting for session.created from OpenAI")
     event = json.loads(msg)
+    logger.info("connect_quinn_session: received %s", event.get("type"))
     if event.get("type") != "session.created":
         await ws.close()
         raise RuntimeError(f"Unexpected first event from OpenAI: {event.get('type')!r}")
     # Same nested audio format used by the main app (flat format is rejected by the live API).
+    logger.info("connect_quinn_session: sending session.update")
     await ws.send(json.dumps({
         "type": "session.update",
         "session": {
@@ -83,31 +102,34 @@ async def connect_quinn_session(prompt: str) -> ClientConnection:
             "audio": {
                 "input": {
                     "format": {"type": "audio/pcmu"},
-                    "turn_detection": {"type": "semantic_vad", "eagerness": "high"},
                     "transcription": {"model": "whisper-1"},
                 },
                 "output": {
                     "format": {"type": "audio/pcmu"},
                     # Different voice so Quinn sounds distinct from Sloane in recordings.
-                    "voice": "nova",
+                    "voice": "ash",
                 },
             },
             "tools": [],
             "tool_choice": "none",
         },
     }))
-    # Do NOT fire response.create here. Sloane answers first (she picks up the call),
-    # then Quinn's VAD fires when she hears Sloane's greeting. Both talking simultaneously
-    # causes garbled audio and Whisper hallucinations.
+    # Do NOT fire response.create here — Sloane answers first. Turn detection is handled
+    # by silence_watcher in relay_quinn (the API rejects turn_detection in all positions).
+    logger.info("connect_quinn_session: session.update sent, session ready")
     return ws
 
 
 async def relay_quinn(twilio_ws: WebSocket, openai_ws: ClientConnection, events: list) -> None:
     """Bridge audio bidirectionally between Twilio and Quinn's OpenAI session."""
     stream_sid: str = ""
+    state = {"last_outbound_at": 0.0, "outbound_rcvd": False, "quinn_responding": False}
 
     async def twilio_to_openai() -> None:
         nonlocal stream_sid
+        inbound_count = 0
+        outbound_count = 0
+        logger.info("twilio_to_openai: task started")
         try:
             while True:
                 raw = await twilio_ws.receive_text()
@@ -115,24 +137,49 @@ async def relay_quinn(twilio_ws: WebSocket, openai_ws: ClientConnection, events:
                 event = msg.get("event")
                 if event == "start":
                     stream_sid = msg["start"]["streamSid"]
-                    logger.info("Quinn Twilio stream started sid=%s", stream_sid)
+                    logger.info("Quinn Twilio stream started sid=%s tracks=%s", stream_sid, msg["start"].get("tracks"))
                 elif event == "media":
+                    track = msg["media"].get("track", "unknown")
+                    if track == "inbound":
+                        inbound_count += 1
+                    else:
+                        outbound_count += 1
+                    if not _is_mulaw_silence(msg["media"]["payload"]):
+                        state["last_outbound_at"] = asyncio.get_running_loop().time()
+                        state["outbound_rcvd"] = True
+                    if inbound_count + outbound_count <= 5:
+                        logger.info("Media event track=%s (inbound=%d outbound=%d so far)", track, inbound_count, outbound_count)
                     await openai_ws.send(json.dumps({
                         "type": "input_audio_buffer.append",
                         "audio": msg["media"]["payload"],
                     }))
                 elif event == "stop":
-                    logger.info("Quinn Twilio stream stopped")
+                    logger.info("Quinn Twilio stream stopped (inbound=%d outbound=%d)", inbound_count, outbound_count)
                     return
+                else:
+                    logger.info("twilio_to_openai: unexpected Twilio event=%r", event)
         except WebSocketDisconnect:
-            pass
+            logger.info("twilio_to_openai: WebSocketDisconnect")
+        except Exception as exc:
+            logger.exception("twilio_to_openai: unexpected exception — %s: %s", type(exc).__name__, exc)
+        logger.info("twilio_to_openai: task exiting")
 
     async def openai_to_twilio() -> None:
+        logger.info("openai_to_twilio: task started")
         try:
             while True:
                 raw = await openai_ws.recv()
                 msg = json.loads(raw)
                 msg_type = msg.get("type")
+                if msg_type != "response.output_audio.delta":
+                    logger.info("OpenAI event: %s", msg_type)
+                if msg_type == "error":
+                    logger.error("OpenAI error: %s", json.dumps(msg))
+                if msg_type == "response.created":
+                    state["quinn_responding"] = True
+                    state["outbound_rcvd"] = False
+                if msg_type == "response.done":
+                    state["quinn_responding"] = False
                 if msg_type in _TRANSCRIPT_EVENTS:
                     events.append({
                         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -148,12 +195,33 @@ async def relay_quinn(twilio_ws: WebSocket, openai_ws: ClientConnection, events:
                         "streamSid": stream_sid,
                         "media": {"payload": msg["delta"]},
                     }))
-        except ConnectionClosed:
-            pass
+        except ConnectionClosed as exc:
+            logger.info("openai_to_twilio: ConnectionClosed — code=%s reason=%r", exc.rcvd and exc.rcvd.code, exc.rcvd and exc.rcvd.reason)
+        except Exception as exc:
+            logger.exception("openai_to_twilio: unexpected exception — %s: %s", type(exc).__name__, exc)
+        logger.info("openai_to_twilio: task exiting")
+
+    async def silence_watcher() -> None:
+        logger.info("silence_watcher: task started")
+        try:
+            while True:
+                await asyncio.sleep(0.25)
+                if (state["outbound_rcvd"]
+                        and not state["quinn_responding"]
+                        and asyncio.get_running_loop().time() - state["last_outbound_at"] >= 1.5):
+                    elapsed = asyncio.get_running_loop().time() - state["last_outbound_at"]
+                    state["outbound_rcvd"] = False
+                    logger.info("Quinn: %.2fs of post-speech silence, committing buffer and creating response", elapsed)
+                    await openai_ws.send(json.dumps({"type": "input_audio_buffer.commit"}))
+                    await openai_ws.send(json.dumps({"type": "response.create"}))
+        except Exception as exc:
+            logger.exception("silence_watcher: unexpected exception — %s: %s", type(exc).__name__, exc)
+        logger.info("silence_watcher: task exiting")
 
     tasks = [
         asyncio.create_task(twilio_to_openai()),
         asyncio.create_task(openai_to_twilio()),
+        asyncio.create_task(silence_watcher()),
     ]
     done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     for task in pending:
@@ -173,19 +241,26 @@ def build_app(scenario_prompt: str, call_result: dict) -> FastAPI:
 
     @app.websocket("/ws/quinn")
     async def quinn_stream(websocket: WebSocket):
+        logger.info("quinn_stream: Twilio connected from %s", websocket.client)
         await websocket.accept()
+        logger.info("quinn_stream: WebSocket accepted")
         events: list = []
         start = datetime.now(timezone.utc)
         try:
+            logger.info("quinn_stream: calling connect_quinn_session")
             openai_ws = await connect_quinn_session(scenario_prompt)
+            logger.info("quinn_stream: OpenAI session ready, entering relay")
             await relay_quinn(websocket, openai_ws, events)
-        except Exception:
-            logger.exception("Quinn relay failed")
+            logger.info("quinn_stream: relay returned normally")
+        except Exception as exc:
+            logger.exception("quinn_stream: unhandled exception — %s: %s", type(exc).__name__, exc)
         finally:
             end = datetime.now(timezone.utc)
             call_result["duration_seconds"] = (end - start).total_seconds()
             call_result["events"] = events
             call_result["completed"] = True
+            logger.info("quinn_stream: handler exiting (duration=%.1fs, events=%d)",
+                        call_result["duration_seconds"], len(call_result["events"]))
 
     return app
 
@@ -203,7 +278,7 @@ async def run(scenario: str) -> None:
     call_result: dict = {"completed": False, "duration_seconds": 0.0, "events": []}
 
     app = build_app(scenario_prompt, call_result)
-    server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=bot_settings.test_bot_port, log_level="warning"))
+    server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=bot_settings.test_bot_port, log_level="info"))
     server_task = asyncio.create_task(server.serve())
 
     while not server.started:
@@ -214,11 +289,8 @@ async def run(scenario: str) -> None:
     stream_url = f"wss://{host}/ws/quinn"
     twiml = (
         '<?xml version="1.0" encoding="UTF-8"?>'
-        "<Response><Connect>"
-        f'<Stream url="{stream_url}"/>'
-        "</Connect></Response>"
+        f'<Response><Connect><Stream url="{stream_url}"/></Connect></Response>'
     )
-
     twilio_client = TwilioClient(app_settings.twilio_account_sid, app_settings.twilio_auth_token)
     call = twilio_client.calls.create(
         twiml=twiml,

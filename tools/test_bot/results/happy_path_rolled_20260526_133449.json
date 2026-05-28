@@ -1,0 +1,8 @@
+{
+  "scenario": "happy_path_rolled",
+  "call_sid": "CA709bcb6539c5deaa3e3abf0c0875a834",
+  "start_time": "2026-05-26T13:34:35.420931+00:00",
+  "duration_seconds": 12.375704,
+  "completed": true,
+  "events": []
+}
