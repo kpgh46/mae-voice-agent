@@ -107,7 +107,7 @@ async def connect_quinn_session(prompt: str) -> ClientConnection:
                 "output": {
                     "format": {"type": "audio/pcmu"},
                     # Different voice so Quinn sounds distinct from Sloane in recordings.
-                    "voice": "ash",
+                    "voice": "coral",
                 },
             },
             "tools": [],
