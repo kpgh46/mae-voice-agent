@@ -22,7 +22,9 @@ async def incoming_call(request: Request):
     stream_url = f"{scheme}://{host}/ws/twilio"
     twiml = (
         '<?xml version="1.0" encoding="UTF-8"?>'
-        "<Response><Connect>"
+        "<Response>"
+        "<Start><Recording/></Start>"
+        "<Connect>"
         f'<Stream url="{stream_url}"/>'
         "</Connect></Response>"
     )
