@@ -26,7 +26,9 @@ async def incoming_call(request: Request):
         "<Start><Recording/></Start>"
         "<Connect>"
         f'<Stream url="{stream_url}"/>'
-        "</Connect></Response>"
+        "</Connect>"
+        "<Say>We're sorry, we experienced a technical difficulty. Please try your call again.</Say>"
+        "</Response>"
     )
     return Response(content=twiml, media_type="application/xml")
 
@@ -40,7 +42,7 @@ async def twilio_stream(websocket: WebSocket):
         openai_ws = await connect_session()
         await relay(websocket, openai_ws, collector)
     except Exception:
-        logger.exception("Call failed")
+        logger.exception("Call failed call_id=%s", call_id)
     finally:
         # Save transcript in finally so the call record is preserved even when relay raises.
         try:

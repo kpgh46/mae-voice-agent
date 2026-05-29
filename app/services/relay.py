@@ -19,6 +19,9 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
     # stream_sid arrives in the Twilio "start" event, not at connection time.
     # Shared via nonlocal so openai_to_twilio can include it in outbound media events.
     stream_sid: str = ""
+    # Tracks whether Sloane is actively outputting audio. While True, Quinn's inbound
+    # audio is dropped to prevent overlapping speech from polluting Sloane's context.
+    sloane_speaking = {"active": False}
 
     async def twilio_to_openai() -> None:
         nonlocal stream_sid
@@ -35,10 +38,11 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                     media_count += 1
                     if media_count == 1:
                         logger.info("First Twilio media packet received")
-                    await openai_ws.send(json.dumps({
-                        "type": "input_audio_buffer.append",
-                        "audio": msg["media"]["payload"],
-                    }))
+                    if not sloane_speaking["active"]:
+                        await openai_ws.send(json.dumps({
+                            "type": "input_audio_buffer.append",
+                            "audio": msg["media"]["payload"],
+                        }))
                 elif event == "stop":
                     logger.info("Twilio stream stopped after %d media packets", media_count)
                     return
@@ -57,10 +61,14 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                     audio_delta_count += 1
                     if audio_delta_count == 1:
                         logger.info("First OpenAI audio delta received sid=%s", stream_sid)
+                    sloane_speaking["active"] = True
                 elif msg_type == "error":
                     logger.error("OpenAI error during call: %s", json.dumps(msg))
                 else:
                     logger.info("OpenAI event: %s", msg_type)
+                    if msg_type == "response.done" and sloane_speaking["active"]:
+                        sloane_speaking["active"] = False
+                        await openai_ws.send(json.dumps({"type": "input_audio_buffer.clear"}))
 
                 if collector is not None:
                     collector.add_event(msg)

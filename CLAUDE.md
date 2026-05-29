@@ -80,6 +80,9 @@ All config via env vars. See `.env.example`. Never hardcode secrets.
 - Twilio webhook signature validation is required before production deployment. `/twilio/incoming` currently accepts any request without validating the `X-Twilio-Signature` header. Use `twilio.request_validator.RequestValidator` to validate all inbound webhooks before going live.
 - The session.update format in `openai_rt.py` uses a non-standard nested `audio` object (not the flat format in OpenAI docs). When migrating to Azure AI Foundry, re-validate the session config — standard parameters like top-level `input_audio_transcription` and combined `output_modalities: ["audio", "text"]` were rejected by the current API. Also re-verify transcript event types (`response.output_audio_transcript.done`, `conversation.item.input_audio_transcription.completed`) via live logging, as Foundry may emit different event names.
 - `transcripts.save()` is synchronous. When swapping to Azure Blob Storage, it must become `async def save()` and be awaited in `twilio.py`'s `finally` block.
+- Tool call failures in `relay.py` are logged but the call hangs silently. If `tms.lookup_pickup()` throws an unexpected error, Sloane should tell Quinn something went wrong rather than going silent. Handle this in the `except (KeyError, ValueError)` block in `openai_to_twilio()`.
+- No retry logic if the OpenAI WebSocket drops mid-call. Currently the call just ends. A reconnect-and-resume strategy would improve reliability for production traffic.
+- Application Insights alerting is not wired up. CLAUDE.md references App Insights as a metrics destination but no integration exists in the codebase. Add `opencensus-ext-azure` or `azure-monitor-opentelemetry` and emit a custom event on call failure so failures surface without requiring active log monitoring.
 
 ## Coding Principles
 
