@@ -1,0 +1,141 @@
+{
+  "scenario": "wrong_shipper",
+  "call_sid": "CAa55027594ee2c13c43e684d8ed90f19c",
+  "start_time": "2026-06-08T13:55:46.254328+00:00",
+  "duration_seconds": 121.620199,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-08T13:55:53.673200+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-08T13:55:54.316891+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer Service, this is Pitt, Ohio's Automated Voice Agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-08T13:56:01.713402+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure. What's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-08T13:56:01.895036+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-08T13:56:07.707389+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Sure, take"
+    },
+    {
+      "timestamp": "2026-06-08T13:56:07.717164+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-06-08T13:56:13.132200+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for Acme Manufacturing in Pittsburgh, Pennsylvania, is that correct?"
+    },
+    {
+      "timestamp": "2026-06-08T13:56:13.552180+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "No, that's not correct."
+    },
+    {
+      "timestamp": "2026-06-08T13:56:23.787601+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Of course, the pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-08T13:56:24.166893+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry about that. Could you please confirm the pickup number again?"
+    },
+    {
+      "timestamp": "2026-06-08T13:56:33.096707+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment, please, while I look that up."
+    },
+    {
+      "timestamp": "2026-06-08T13:56:37.016087+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for acne manufacturing in Pittsburgh, Pennsylvania. Is that correct?"
+    },
+    {
+      "timestamp": "2026-06-08T13:56:37.909430+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "No, that\u2019s not correct. Let\u2019s double-check the details together. Could you provide any more information about the shipment or the shipper?"
+    },
+    {
+      "timestamp": "2026-06-08T13:56:55.482574+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thank you. The pickup number is 1001. If you can double-check other details or let me know what you find, that might help."
+    },
+    {
+      "timestamp": "2026-06-08T13:56:55.566502+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry, no additional details were given beyond the shipper name and location. Could you confirm the pickup number again or provide more details?"
+    },
+    {
+      "timestamp": "2026-06-08T13:57:11.389087+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Understood. I'll check once more. I have a pickup for Acme Manufacturing in Pittsburgh, Pennsylvania. Is that correct?"
+    },
+    {
+      "timestamp": "2026-06-08T13:57:11.752017+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thank you. That\u2019s not the correct shipper name. Let\u2019s confirm the details together. Could you possibly check the shipper or location again?"
+    },
+    {
+      "timestamp": "2026-06-08T13:57:25.349233+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry about that. Let me double check the pickup number details. Could you confirm the pickup number once more?"
+    },
+    {
+      "timestamp": "2026-06-08T13:57:26.088052+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Sure, the pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-08T13:57:35.813187+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-06-08T13:57:40.271551+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thank you. That\u2019s not correct. Let\u2019s confirm other details\u2014could you check the shipper name again, or any other information?"
+    },
+    {
+      "timestamp": "2026-06-08T13:57:41.097260+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for Acme Manufacturing in Pittsburgh, Pennsylvania, is that correct?"
+    }
+  ]
+}

@@ -268,3 +268,31 @@ async def test_malformed_tool_call_does_not_crash_relay():
     # Call survived — no send to OpenAI, no audio to Twilio
     openai_ws.send.assert_not_called()
     twilio_ws.send_text.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_unexpected_tms_exception_sends_error_output_and_call_survives():
+    """An unexpected exception from tms.lookup_pickup sends a failure function_call_output
+    so Sloane can respond rather than the call going silent."""
+    twilio_ws = _make_twilio_ws(_start_event(), asyncio.CancelledError())
+    openai_ws = _make_openai_ws(
+        _openai_tool_call_done("call_err", 9999),
+        ConnectionClosedOK(None, None),
+    )
+
+    with patch.object(relay_module.tms, "lookup_pickup", side_effect=RuntimeError("DB connection lost")):
+        with patch.object(openai_ws, "closed", False):
+            await relay(twilio_ws, openai_ws)
+
+    # Relay must send two messages: function_call_output (error) + response.create
+    assert openai_ws.send.call_count == 2
+
+    item_create = json.loads(openai_ws.send.call_args_list[0][0][0])
+    assert item_create["type"] == "conversation.item.create"
+    assert item_create["item"]["type"] == "function_call_output"
+    assert item_create["item"]["call_id"] == "call_err"
+    output = json.loads(item_create["item"]["output"])
+    assert "error" in output
+
+    response_create = json.loads(openai_ws.send.call_args_list[1][0][0])
+    assert response_create["type"] == "response.create"

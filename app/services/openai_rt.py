@@ -34,7 +34,9 @@ async def connect_session() -> ClientConnection:
     if event.get("type") != "session.created":
         await ws.close()
         logger.error("OpenAI Realtime error: %s", json.dumps(event))
-        raise RuntimeError(f"Unexpected first event: {event.get('type')!r}")
+        err = event.get("error", {})
+        detail = err.get("message") or event.get("type")
+        raise RuntimeError(f"OpenAI connection failed: {detail}")
     # NOTE: Nested `audio` object is non-standard (OpenAI docs show flat format).
     # The flat format was rejected by the live API; re-validate when migrating to Azure AI Foundry.
     await ws.send(json.dumps({
