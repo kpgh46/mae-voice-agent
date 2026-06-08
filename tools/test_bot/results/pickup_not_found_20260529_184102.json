@@ -1,0 +1,87 @@
+{
+  "scenario": "pickup_not_found",
+  "call_sid": "CA791d316777d1e1f653277aad3e63cdef",
+  "start_time": "2026-05-29T18:40:00.828365+00:00",
+  "duration_seconds": 60.258034,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-05-29T18:40:08.740715+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-05-29T18:40:09.563042+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer Service. This is Pitt, Ohio's Automated Voice Agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-05-29T18:40:17.060705+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure."
+    },
+    {
+      "timestamp": "2026-05-29T18:40:18.902797+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "What's the pickup number?"
+    },
+    {
+      "timestamp": "2026-05-29T18:40:18.963741+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 999999."
+    },
+    {
+      "timestamp": "2026-05-29T18:40:26.466214+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-05-29T18:40:30.973455+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Let me try that again \u2014 the pickup number is 999999."
+    },
+    {
+      "timestamp": "2026-05-29T18:40:31.349935+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry. I wasn't able to locate that pickup number. Can you confirm the number?"
+    },
+    {
+      "timestamp": "2026-05-29T18:40:40.474168+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-05-29T18:40:45.135360+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "I see. Thank you for checking. Goodbye."
+    },
+    {
+      "timestamp": "2026-05-29T18:40:45.744374+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry, I wasn't able to locate that pickup number. Can you confirm the number?"
+    },
+    {
+      "timestamp": "2026-05-29T18:40:54.538561+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "You're welcome! If you need anything else, feel free to reach out. Have a great day!"
+    },
+    {
+      "timestamp": "2026-05-29T18:40:54.802630+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thank you for calling Pitt, Ohio. Have a great day."
+    }
+  ]
+}
