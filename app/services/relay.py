@@ -113,6 +113,9 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                         await openai_ws.send(json.dumps({"type": "response.create"}))
                     elif msg.get("name") == "transfer_to_agent":
                         logger.info("Transferring call sid=%s to %s", call_sid, settings.transfer_phone_number)
+                        # Audio deltas are already queued at Twilio by the time the tool call fires,
+                        # but Twilio hasn't finished playing them yet. Wait for playback to drain.
+                        await asyncio.sleep(2.5)
                         if call_sid and settings.transfer_phone_number:
                             try:
                                 await _transfer_call(call_sid, settings.transfer_phone_number)
