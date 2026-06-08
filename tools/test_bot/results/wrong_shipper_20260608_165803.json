@@ -1,0 +1,93 @@
+{
+  "scenario": "wrong_shipper",
+  "call_sid": "CAcee9c30ec036c29f313ee9d9069ebdbf",
+  "start_time": "2026-06-08T16:56:28.380507+00:00",
+  "duration_seconds": 93.448875,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-08T16:56:36.749436+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer Service. This is Pitt, Ohio's Automated Voice Agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-08T16:56:36.909428+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-08T16:56:47.206752+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-08T16:56:47.943822+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure, what's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-08T16:56:59.937703+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up. I have a pickup for Acme Manufacturing in Pittsburgh, Pennsylvania. Is that correct?"
+    },
+    {
+      "timestamp": "2026-06-08T16:57:00.105638+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "No, that's not correct. The shipper name might be different. Could you check the details again on your end?"
+    },
+    {
+      "timestamp": "2026-06-08T16:57:12.444023+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Of course, the pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-08T16:57:13.206965+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Understood. Could you please confirm the pickup number once more, just to be sure we have the right details?"
+    },
+    {
+      "timestamp": "2026-06-08T16:57:20.428908+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Let me look into that again. One moment, please."
+    },
+    {
+      "timestamp": "2026-06-08T16:57:27.628493+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "It still shows Acme Manufacturing in Pittsburgh, Pennsylvania. Could you confirm if the pickup number is absolutely correct?"
+    },
+    {
+      "timestamp": "2026-06-08T16:57:28.266575+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thank you for checking. The pickup number is definitely 1001. If the shipper details don't match, it might help to double-check your records or let me know what you see."
+    },
+    {
+      "timestamp": "2026-06-08T16:57:41.280255+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Let me connect you with one of our agents who can help."
+    },
+    {
+      "timestamp": "2026-06-08T16:57:41.838867+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thank you. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-08T16:57:47.583283+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thank you for calling Pitt, Ohio. Have a great day."
+    }
+  ]
+}

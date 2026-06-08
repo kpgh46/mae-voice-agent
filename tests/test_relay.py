@@ -39,6 +39,15 @@ def _openai_tool_call_done(call_id: str = "call_123", pkup_nbr: int = 1001) -> s
     })
 
 
+def _openai_transfer_call_done(call_id: str = "call_transfer_1") -> str:
+    return json.dumps({
+        "type": "response.function_call_arguments.done",
+        "call_id": call_id,
+        "name": "transfer_to_agent",
+        "arguments": "{}",
+    })
+
+
 def _make_openai_ws(*recv_returns) -> AsyncMock:
     mock = AsyncMock()
     mock.recv.side_effect = list(recv_returns)
@@ -268,6 +277,31 @@ async def test_malformed_tool_call_does_not_crash_relay():
     # Call survived — no send to OpenAI, no audio to Twilio
     openai_ws.send.assert_not_called()
     twilio_ws.send_text.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_transfer_to_agent_calls_twilio_and_closes_openai():
+    """transfer_to_agent tool call invokes Twilio REST API with the correct call SID and
+    transfer number, then closes the OpenAI WebSocket."""
+    twilio_ws = _make_twilio_ws(
+        _twilio_event(event="start", start={"streamSid": "SID_T", "callSid": "CA_TEST_123"}),
+        asyncio.CancelledError(),
+    )
+    openai_ws = _make_openai_ws(
+        _openai_transfer_call_done("call_t1"),
+        ConnectionClosedOK(None, None),
+    )
+
+    with patch("app.services.relay._transfer_call", new=AsyncMock()) as mock_transfer:
+        with patch("app.services.relay.settings") as mock_settings:
+            mock_settings.transfer_phone_number = "+15550001234"
+            mock_settings.twilio_account_sid = "AC_TEST"
+            mock_settings.twilio_auth_token = "TOKEN"
+            with patch.object(openai_ws, "closed", False):
+                await relay(twilio_ws, openai_ws)
+
+    mock_transfer.assert_called_once_with("CA_TEST_123", "+15550001234")
+    openai_ws.close.assert_called()
 
 
 @pytest.mark.anyio

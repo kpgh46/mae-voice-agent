@@ -5,26 +5,35 @@ from typing import Optional
 
 from fastapi import WebSocket
 from starlette.websockets import WebSocketDisconnect
+from twilio.rest import Client as TwilioClient
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
+from app.config import settings
 from app.services import tms
 from app.services.transcripts import TranscriptCollector
 
 logger = logging.getLogger(__name__)
 
 
+async def _transfer_call(call_sid: str, to_number: str) -> None:
+    client = TwilioClient(settings.twilio_account_sid, settings.twilio_auth_token)
+    twiml = f"<Response><Dial>{to_number}</Dial></Response>"
+    await asyncio.to_thread(client.calls(call_sid).update, twiml=twiml)
+
+
 async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Optional[TranscriptCollector] = None) -> None:
     """Bridge audio bidirectionally between Twilio Media Streams and OpenAI Realtime."""
-    # stream_sid arrives in the Twilio "start" event, not at connection time.
-    # Shared via nonlocal so openai_to_twilio can include it in outbound media events.
+    # stream_sid and call_sid arrive in the Twilio "start" event, not at connection time.
+    # Shared via nonlocal so openai_to_twilio can include them in outbound events.
     stream_sid: str = ""
+    call_sid: str = ""
     # Tracks whether Sloane is actively outputting audio. While True, Quinn's inbound
     # audio is dropped to prevent overlapping speech from polluting Sloane's context.
     sloane_speaking = {"active": False}
 
     async def twilio_to_openai() -> None:
-        nonlocal stream_sid
+        nonlocal stream_sid, call_sid
         media_count = 0
         try:
             while True:
@@ -33,7 +42,8 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                 event = msg.get("event")
                 if event == "start":
                     stream_sid = msg["start"]["streamSid"]
-                    logger.info("Twilio stream started sid=%s", stream_sid)
+                    call_sid = msg["start"].get("callSid", "")
+                    logger.info("Twilio stream started sid=%s call_sid=%s", stream_sid, call_sid)
                 elif event == "media":
                     media_count += 1
                     if media_count == 1:
@@ -101,6 +111,15 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                             },
                         }))
                         await openai_ws.send(json.dumps({"type": "response.create"}))
+                    elif msg.get("name") == "transfer_to_agent":
+                        logger.info("Transferring call sid=%s to %s", call_sid, settings.transfer_phone_number)
+                        if call_sid and settings.transfer_phone_number:
+                            try:
+                                await _transfer_call(call_sid, settings.transfer_phone_number)
+                            except Exception:
+                                logger.exception("Transfer failed for call_sid=%s", call_sid)
+                        await openai_ws.close()
+                        return
         except ConnectionClosed:
             pass
 

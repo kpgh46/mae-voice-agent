@@ -16,5 +16,18 @@ TOOLS = [
             },
             "required": ["pkup_nbr"],
         },
-    }
+    },
+    {
+        "type": "function",
+        "name": "transfer_to_agent",
+        "description": (
+            "Transfer the call to a live PITT OHIO agent. Use this when you cannot resolve "
+            "the caller's issue with the available tool results."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+        },
+    },
 ]
