@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Added
+- `tools/eval/` — deterministic regression suite that verifies voice agent behavior against expected outcomes without LLM calls.
+  - `tools/eval/expected.py` — ground-truth dict mapping each scenario name to its expected TMS data (pickup number, branch, shipper, city, state, time window or signature). Each scenario now includes a `transfer_expected` flag (`True` for `wrong_shipper` and `pickup_not_found`, `False` for all others). Values sourced from `app/services/tms.py` mock data.
+  - `tools/eval/evaluate.py` — evaluates a single result JSON across four check categories: CRITICAL (no errors, tool call fired, correct pickup number, no unexpected transfer for non-transfer scenarios), DATA (shipper/city/state/time window or signature match), CONVERSATION (greeting, asked for number, clean ending, no goodbye loop, duration), and BUSINESS (correct branch taken, no wrong-branch language, 12-hour time format; transfer scenarios additionally check that the transfer preamble was delivered and the transfer tool call fired). Prints a detailed scorecard with per-check pass/fail. Exit code 1 on any failure.
+  - `tools/eval/run_suite.py` — finds the most recent result file per scenario in `tools/test_bot/results/`, runs evaluate on each, and prints a per-scenario summary table plus aggregate statistics.
+  - Run single scenario: `python tools/eval/evaluate.py --result tools/test_bot/results/happy_path_rolled_20260528_123045.json`
+  - Run full suite: `python tools/eval/run_suite.py`
+
+### Added
 - Call transfer capability — when Sloane cannot resolve a request she says "Let me connect you with one of our agents who can help" and calls the `transfer_to_agent` tool, which uses the Twilio REST API to redirect the active call to `TRANSFER_PHONE_NUMBER` and closes the OpenAI WebSocket cleanly. Transfer is triggered on: second failed pickup lookup, shipper mismatch after re-confirmation, TMS error response, or Quinn pressing on a question with no available data. `TRANSFER_PHONE_NUMBER` added to `app/config.py` and `.env.example`. `twilio>=9.0.0` added to `requirements.txt` (was previously only in `requirements-dev.txt`).
 - `tests/test_relay.py` — `test_transfer_to_agent_calls_twilio_and_closes_openai` verifies that a `transfer_to_agent` tool call invokes `_transfer_call` with the correct call SID and transfer number, then closes the OpenAI WebSocket.
 
@@ -16,6 +24,9 @@
 ### Added
 - `tools/test_bot/` — Quinn test bot that simulates an inbound call from CH Robinson's bot for automated end-to-end testing. Places an outbound Twilio call to Sloane's number, runs an OpenAI Realtime session as Quinn following a scenario script, relays audio via Twilio, and saves a transcript to `tools/test_bot/results/`. Run with `python tools/test_bot/caller.py --scenario <name>` from the project root. Requires `TEST_BOT_TWILIO_NUMBER` and `TEST_BOT_HOST` in `.env`; for local dev run `cloudflared tunnel --url http://localhost:8001` to get a public URL for `TEST_BOT_HOST`. `twilio` added to `requirements-dev.txt`.
 - `tools/test_bot/scenarios/` — Six scenario scripts: `happy_path_rolled`, `happy_path_no_freight`, `happy_path_scheduled`, `pickup_not_found`, `wrong_shipper`, `off_script`.
+
+### Changed
+- `tools/test_bot/scenarios/wrong_shipper.txt` — Quinn now denies the shipper name twice (first denial → Sloane asks to re-confirm pickup number → Quinn reconfirms 1001 → Sloane re-presents the same shipper → Quinn denies again), deterministically triggering the transfer path rather than relying on off-script behavior after a single denial.
 
 ### Changed
 - `app/api/twilio.py` — added `<Start><Recording/>` to the TwiML response before `<Connect><Stream>` so Twilio records each call; recordings appear in the Twilio console under the call SID.
