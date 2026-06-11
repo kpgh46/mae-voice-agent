@@ -415,6 +415,7 @@ def evaluate_result(result_path: str, verbose: bool = True) -> dict | None:
 
     lines: list[str] = []
     lines.append(f"Scenario: {scenario}")
+    lines.append(f"Result file: {Path(result_path).name}")
     lines.append(f"Expected branch: {branch}")
     lines.append("")
     lines.append("CRITICAL")
