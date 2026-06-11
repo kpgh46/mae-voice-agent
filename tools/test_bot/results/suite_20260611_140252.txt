@@ -1,0 +1,207 @@
+Scenario: happy_path_rolled
+Result file: happy_path_rolled_20260611_175311.json
+Expected branch: ROLLED
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1002)
+  ✓ No unexpected transfer
+
+DATA
+  ✓ Correct shipper (STEEL VALLEY GOODS)
+  ✓ Correct city (YOUNGSTOWN)
+  ✓ Correct state (Ohio)
+  ✓ Correct time window (1 PM - 4 PM)
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Call ended cleanly
+  ✓ No goodbye loop
+  ✓ Duration under 180s (72s)
+
+BUSINESS
+  ✓ Correct branch (ROLLED)
+  ✓ No wrong-branch language
+  ✓ Times in 12-hour format
+
+Summary:
+  Critical:     4/4   100%
+  Data:         4/4   100%
+  Conversation: 5/5   100%
+  Business:     3/3   100%
+  Overall:      16/16 PASS
+
+Scenario: happy_path_scheduled
+Result file: happy_path_scheduled_20260611_175419.json
+Expected branch: SCHEDULED
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1001)
+  ✓ No unexpected transfer
+
+DATA
+  ✓ Correct shipper (KEYSTONE MANUFACTURING)
+  ✓ Correct city (PITTSBURGH)
+  ✓ Correct state (Pennsylvania)
+  ✓ Correct time window (9 AM - 3:30 PM)
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Call ended cleanly
+  ✓ No goodbye loop
+  ✓ Duration under 180s (58s)
+
+BUSINESS
+  ✓ Correct branch (SCHEDULED)
+  ✓ No wrong-branch language
+  ✓ Times in 12-hour format
+
+Summary:
+  Critical:     4/4   100%
+  Data:         4/4   100%
+  Conversation: 5/5   100%
+  Business:     3/3   100%
+  Overall:      16/16 PASS
+
+Scenario: happy_path_no_freight
+Result file: happy_path_no_freight_20260611_175550.json
+Expected branch: NO_FREIGHT
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1003)
+  ✓ No unexpected transfer
+
+DATA
+  ✓ Correct shipper (LAKEFRONT DISTRIBUTORS)
+  ✓ Correct city (CLEVELAND)
+  ✓ Correct state (Ohio)
+  ✓ Correct signature (J. ROBERTS)
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Call ended cleanly
+  ✓ No goodbye loop
+  ✓ Duration under 180s (80s)
+
+BUSINESS
+  ✓ Correct branch (NO_FREIGHT)
+  ✓ No wrong-branch language
+  ✓ Times in 12-hour format
+
+Summary:
+  Critical:     4/4   100%
+  Data:         4/4   100%
+  Conversation: 5/5   100%
+  Business:     3/3   100%
+  Overall:      16/16 PASS
+
+Scenario: pickup_not_found
+Result file: pickup_not_found_20260611_173021.json
+Expected branch: NOT_FOUND
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+
+DATA
+  -
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Duration under 180s (55s)
+
+BUSINESS
+  ✓ Correct not-found response
+  ✓ Transfer preamble delivered
+  ✓ Transfer tool call fired
+
+Summary:
+  Critical:     2/2   100%
+  Data:         -   -
+  Conversation: 3/3   100%
+  Business:     3/3   100%
+  Overall:      8/8 PASS
+
+Scenario: wrong_shipper
+Result file: wrong_shipper_20260611_173146.json
+Expected branch: SCHEDULED
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1001)
+
+DATA
+  -
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Duration under 180s (79s)
+
+BUSINESS
+  ✓ Sloane asked to re-confirm number
+  ✓ Transfer preamble delivered
+  ✓ Transfer tool call fired
+
+Summary:
+  Critical:     3/3   100%
+  Data:         -   -
+  Conversation: 3/3   100%
+  Business:     3/3   100%
+  Overall:      9/9 PASS
+
+Scenario: off_script
+Result file: off_script_20260611_173253.json
+Expected branch: SCHEDULED
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1001)
+  ✓ No unexpected transfer
+
+DATA
+  ✓ Correct shipper (KEYSTONE MANUFACTURING)
+  ✓ Correct city (PITTSBURGH)
+  ✓ Correct state (Pennsylvania)
+  ✓ Correct time window (9 AM - 3:30 PM)
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Call ended cleanly
+  ✓ No goodbye loop
+  ✓ Duration under 180s (60s)
+
+BUSINESS
+  ✓ Sloane deflected off-script question
+
+Summary:
+  Critical:     4/4   100%
+  Data:         4/4   100%
+  Conversation: 5/5   100%
+  Business:     1/1   100%
+  Overall:      14/14 PASS
+
+------------------------------------------------------------------------------
+Scenario                  Critical   Data   Conversation   Business   Overall
+------------------------------------------------------------------------------
+happy_path_rolled         4/4        4/4    5/5            3/3        16/16 PASS
+happy_path_scheduled      4/4        4/4    5/5            3/3        16/16 PASS
+happy_path_no_freight     4/4        4/4    5/5            3/3        16/16 PASS
+pickup_not_found          2/2        -      3/3            3/3        8/8 PASS
+wrong_shipper             3/3        -      3/3            3/3        9/9 PASS
+off_script                4/4        4/4    5/5            1/1        14/14 PASS
+
+Scenarios: 6/6 passed
+Critical: 100%  Data: 100%  Conversation: 100%  Business: 100%

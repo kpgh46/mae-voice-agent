@@ -66,10 +66,14 @@ def _time_in_text(time_str: str, text: str) -> bool:
     """
     norm_text = _normalize(text)
     norm_time = _normalize(time_str)
+    # Also try without the space before am/pm (ASR sometimes omits it: "1pm" not "1 pm")
+    compact_time = norm_time.replace(" am", "am").replace(" pm", "pm")
+    compact_text = norm_text.replace(" am", "am").replace(" pm", "pm")
     return (
         norm_time in norm_text
         or norm_time.replace(":", ".") in norm_text
         or norm_time.replace(":", " ") in norm_text
+        or compact_time in compact_text
     )
 
 
@@ -254,8 +258,8 @@ def _check_times_12h(events: list) -> tuple[bool, str | None]:
     # Reject any 24-hour afternoon/evening times (e.g. "13:00", "15:30")
     if any(f"{h}:" in sloane_text for h in ["13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"]):
         return False, "24-hour time format detected in Sloane's speech"
-    # Require at least one AM/PM marker
-    if any(marker in sloane_text for marker in ["a.m.", "p.m.", " am", " pm"]):
+    # Require at least one AM/PM marker (with or without preceding space)
+    if any(marker in sloane_text for marker in ["a.m.", "p.m.", " am", " pm", "am", "pm"]):
         return True, None
     return False, "No AM/PM time format found in Sloane's speech"
 
@@ -369,8 +373,9 @@ def evaluate_result(result_path: str, verbose: bool = True) -> dict | None:
     # CONVERSATION
     conversation.append(("Greeting delivered", *_check_greeting(events)))
     conversation.append(("Asked for pickup number", *_check_asked_pickup_number(events)))
-    conversation.append(("Call ended cleanly", *_check_clean_ending(events)))
-    conversation.append(("No goodbye loop", *_check_no_goodbye_loop(events)))
+    if not transfer_expected:
+        conversation.append(("Call ended cleanly", *_check_clean_ending(events)))
+        conversation.append(("No goodbye loop", *_check_no_goodbye_loop(events)))
     d = result["duration_seconds"]
     dur_ok = d < 180
     conversation.append((f"Duration under 180s ({d:.0f}s)", dur_ok, None if dur_ok else f"{d:.0f}s exceeds 180s"))

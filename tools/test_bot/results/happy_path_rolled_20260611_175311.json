@@ -1,0 +1,87 @@
+{
+  "scenario": "happy_path_rolled",
+  "call_sid": "CA01d068652ca07312650f3dddc16e5ab0",
+  "start_time": "2026-06-11T17:51:58.317453+00:00",
+  "duration_seconds": 71.55465,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-11T17:52:06.412981+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-11T17:52:06.716097+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer Service, this is Pitt, Ohio's Automated Voice Agent. My name is Sloan."
+    },
+    {
+      "timestamp": "2026-06-11T17:52:07.792521+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-11T17:52:15.346917+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure."
+    },
+    {
+      "timestamp": "2026-06-11T17:52:17.280092+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1002."
+    },
+    {
+      "timestamp": "2026-06-11T17:52:18.051692+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "What's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-11T17:52:26.117694+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Let me look into that. One moment, please."
+    },
+    {
+      "timestamp": "2026-06-11T17:52:30.397342+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Yes, that's correct."
+    },
+    {
+      "timestamp": "2026-06-11T17:52:30.924788+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for Steel Valley Goods in Youngstown, Ohio. Is that correct?"
+    },
+    {
+      "timestamp": "2026-06-11T17:52:46.424019+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry, the driver was unable to arrive by the closing time. This pickup is scheduled for June 12, 2026 between 1pm and 4pm."
+    },
+    {
+      "timestamp": "2026-06-11T17:52:46.880088+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Is there anything else I can help with?"
+    },
+    {
+      "timestamp": "2026-06-11T17:52:47.784022+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Okay, thank you for the update. That's all I needed. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T17:52:55.894076+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thank you for calling Pitt, Ohio. Have a great day."
+    }
+  ]
+}

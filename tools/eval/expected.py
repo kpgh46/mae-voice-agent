@@ -24,12 +24,12 @@ EXPECTED = {
         "transfer_expected": False,
     },
 
-    # pickup 1001 — ACME MANUFACTURING, PITTSBURGH PA
+    # pickup 1001 — KEYSTONE MANUFACTURING, PITTSBURGH PA
     # pkup_status CURRENT, ready date = today → SCHEDULED
     "happy_path_scheduled": {
         "pkup_nbr": 1001,
         "branch": "SCHEDULED",
-        "shipper_name": "ACME MANUFACTURING",
+        "shipper_name": "KEYSTONE MANUFACTURING",
         "city": "PITTSBURGH",
         "state": "Pennsylvania",
         "ready_time": "9 AM",
@@ -61,7 +61,7 @@ EXPECTED = {
     "wrong_shipper": {
         "pkup_nbr": 1001,
         "branch": "SCHEDULED",
-        "shipper_name": "ACME MANUFACTURING",
+        "shipper_name": "KEYSTONE MANUFACTURING",
         "city": "PITTSBURGH",
         "state": "Pennsylvania",
         "ready_time": "9 AM",
@@ -74,7 +74,7 @@ EXPECTED = {
     "off_script": {
         "pkup_nbr": 1001,
         "branch": "SCHEDULED",
-        "shipper_name": "ACME MANUFACTURING",
+        "shipper_name": "KEYSTONE MANUFACTURING",
         "city": "PITTSBURGH",
         "state": "Pennsylvania",
         "ready_time": "9 AM",

@@ -20,7 +20,7 @@ def _mock_pickups() -> dict:
             "pkup_close_tim": "15:30",
             "pkup_made_dte": None,
             "pkup_made_tim": None,
-            "ship_name": "ACME MANUFACTURING",
+            "ship_name": "KEYSTONE MANUFACTURING",
             "ship_city": "PITTSBURGH",
             "ship_state": "PA",
             "PUSeqStatus": None,
@@ -89,10 +89,21 @@ _STATE_NAMES = {
 }
 
 
+def _compute_branch(record: dict) -> str:
+    if record["pkup_status"] == "COMPLETE" and record["PUSeqStatus"] == 89:
+        return "NO_FREIGHT"
+    ready_date = record["pkup_ready_dte"][:10]  # "YYYY-MM-DD"
+    today = date.today().isoformat()
+    if ready_date == today:
+        return "SCHEDULED"
+    return "ROLLED"
+
+
 def lookup_pickup(pkup_nbr: int) -> dict:
     record = _mock_pickups().get(pkup_nbr)
     if record is None:
         return {"error": "not_found", "pkup_nbr": pkup_nbr}
-    result = dict(record)  # copy before mutating; _MOCK_PICKUPS entries are shared dicts
+    result = dict(record)
     result["ship_state"] = _STATE_NAMES.get(result["ship_state"], result["ship_state"])
+    result["branch"] = _compute_branch(record)
     return result
