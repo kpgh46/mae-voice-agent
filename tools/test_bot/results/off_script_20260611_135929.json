@@ -1,0 +1,99 @@
+{
+  "scenario": "off_script",
+  "call_sid": "CAf4dd9b43c970426d697e1d8092789446",
+  "start_time": "2026-06-11T13:58:22.979522+00:00",
+  "duration_seconds": 64.889669,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-11T13:58:26.318548+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer service."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:30.323043+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "This is Pitt, Ohio's automated voice agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-11T13:58:30.873232+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:39.575291+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:40.790968+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:41.174743+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "What's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-11T13:58:47.432470+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:51.480886+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Yes, that's correct."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:53.694451+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for Acme Manufacturing in Pittsburgh, Pennsylvania. Is that correct?"
+    },
+    {
+      "timestamp": "2026-06-11T13:59:02.834961+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "What's the driver's phone number?"
+    },
+    {
+      "timestamp": "2026-06-11T13:59:04.150611+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "This shipment is on board for pickup today between 9 a.m. and 3 30 p.m. Is there anything else I can help us?"
+    },
+    {
+      "timestamp": "2026-06-11T13:59:12.270355+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Okay, thank you. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:59:12.956465+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry, no additional details were given. Is there anything else?"
+    },
+    {
+      "timestamp": "2026-06-11T13:59:20.822314+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thank you, you too! Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:59:21.538087+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thank you for calling Pitt, Ohio. Have a great day."
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "scenario": "happy_path_scheduled",
+  "call_sid": "CA32a280cf8fd9e25145f0483905f81805",
+  "start_time": "2026-06-11T13:52:19.849895+00:00",
+  "duration_seconds": 65.366017,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-11T13:52:27.841931+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-11T13:52:29.273786+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer service. This is Pitt, Ohio's automated voice agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-11T13:52:35.541082+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-11T13:52:35.976944+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure, what's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-11T13:52:44.079369+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Sure, take your time. I'm here when you're ready."
+    },
+    {
+      "timestamp": "2026-06-11T13:52:44.605174+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Let me look into that."
+    },
+    {
+      "timestamp": "2026-06-11T13:52:49.385060+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Yes, that's correct."
+    },
+    {
+      "timestamp": "2026-06-11T13:52:49.710620+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for Acne Manufacturing in Pittsburgh, Pennsylvania. Is that correct?"
+    },
+    {
+      "timestamp": "2026-06-11T13:52:50.391810+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thank you."
+    },
+    {
+      "timestamp": "2026-06-11T13:52:52.950070+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Once confirmed, I'll proceed with the status."
+    },
+    {
+      "timestamp": "2026-06-11T13:52:59.137138+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "This shipment is on board for pickup today between 9 a.m. and 3 30 p.m. Is there anything else I can help with?"
+    },
+    {
+      "timestamp": "2026-06-11T13:53:00.148905+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Perfect, thank you. That's all I needed. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:53:08.545421+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "You're all set."
+    },
+    {
+      "timestamp": "2026-06-11T13:53:10.060410+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thanks, you too. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:53:11.107966+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Have a good one."
+    },
+    {
+      "timestamp": "2026-06-11T13:53:18.583979+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "You're welcome. Take care, goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:53:18.927873+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thank you for calling Pitt, Ohio. Have a great day."
+    }
+  ]
+}

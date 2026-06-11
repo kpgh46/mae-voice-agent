@@ -12,7 +12,7 @@
 
 EXPECTED = {
     # pickup 1002 — STEEL VALLEY GOODS, YOUNGSTOWN OH
-    # pkup_status CURRENT, ready date = yesterday → missed → ROLLED
+    # pkup_status CURRENT, ready date = tomorrow → rescheduled → ROLLED
     "happy_path_rolled": {
         "pkup_nbr": 1002,
         "branch": "ROLLED",

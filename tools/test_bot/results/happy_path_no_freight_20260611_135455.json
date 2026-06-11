@@ -1,0 +1,87 @@
+{
+  "scenario": "happy_path_no_freight",
+  "call_sid": "CAfd3572914d287837a1a7b7a64c5b1a8a",
+  "start_time": "2026-06-11T13:53:38.475593+00:00",
+  "duration_seconds": 75.941199,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-11T13:53:46.358348+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-11T13:53:46.963885+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer Service. This is Pitt, Ohio's Automated Voice Agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-11T13:53:54.471151+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure, what's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-11T13:53:54.489882+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1003."
+    },
+    {
+      "timestamp": "2026-06-11T13:54:02.229445+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Let me look into that."
+    },
+    {
+      "timestamp": "2026-06-11T13:54:06.835804+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Yes, that's correct."
+    },
+    {
+      "timestamp": "2026-06-11T13:54:08.513014+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for Lakefront Distributors in Cleveland, Ohio. Is that correct?"
+    },
+    {
+      "timestamp": "2026-06-11T13:54:20.031026+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Did the driver provide any additional details?"
+    },
+    {
+      "timestamp": "2026-06-11T13:54:20.277016+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "The pickup was attempted on June 9th at 1030 a.m. The driver was advised there was no freight by J. Roberts. Is there anything else I can help with?"
+    },
+    {
+      "timestamp": "2026-06-11T13:54:30.135051+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Understood. Thank you. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:54:30.989032+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry. No additional details were given. Is there anything else?"
+    },
+    {
+      "timestamp": "2026-06-11T13:54:39.621042+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "You're welcome! You too. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:54:40.220986+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thank you for calling Pitt, Ohio. Have a great day."
+    }
+  ]
+}

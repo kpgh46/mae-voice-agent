@@ -1,0 +1,129 @@
+{
+  "scenario": "pickup_not_found",
+  "call_sid": "CA3d26806a2aa4846d7c2b3e99db0c793f",
+  "start_time": "2026-06-11T13:55:04.425212+00:00",
+  "duration_seconds": 105.152161,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-11T13:55:13.220423+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer Service. This is Pitt, Ohio's Automated Voice Agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-11T13:55:14.232138+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-11T13:55:21.921304+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure. What's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-11T13:55:23.494462+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 9999999."
+    },
+    {
+      "timestamp": "2026-06-11T13:55:30.716607+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-06-11T13:55:34.171076+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry, I wasn't able to locate that pickup number. Can you confirm the number?"
+    },
+    {
+      "timestamp": "2026-06-11T13:55:36.295747+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Let me try that again \u2014 the pickup number is 9999999."
+    },
+    {
+      "timestamp": "2026-06-11T13:55:45.806008+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Let me look into that again. One moment."
+    },
+    {
+      "timestamp": "2026-06-11T13:55:49.213251+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Let me connect you with one of our agents."
+    },
+    {
+      "timestamp": "2026-06-11T13:55:49.580209+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "you"
+    },
+    {
+      "timestamp": "2026-06-11T13:55:53.148916+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Hi if you record your name and reason for calling."
+    },
+    {
+      "timestamp": "2026-06-11T13:55:54.625147+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'll see if this person is available."
+    },
+    {
+      "timestamp": "2026-06-11T13:55:55.791204+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Understood. Thank you for letting me know. I'll hold on the line while you check."
+    },
+    {
+      "timestamp": "2026-06-11T13:56:05.613416+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thanks. 1"
+    },
+    {
+      "timestamp": "2026-06-11T13:56:07.491626+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Please stay on the line."
+    },
+    {
+      "timestamp": "2026-06-11T13:56:07.541695+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Sure, I\u2019ll stay on the line. Take your time."
+    },
+    {
+      "timestamp": "2026-06-11T13:56:32.901309+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'm sorry, this person is not available, if you would like to leave an additional message."
+    },
+    {
+      "timestamp": "2026-06-11T13:56:35.402927+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Please reply after the tone"
+    },
+    {
+      "timestamp": "2026-06-11T13:56:36.356382+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Understood. I\u2019ll end the call for now. Thank you for letting me know. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:56:38.737373+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "I see. Thank you for checking. Goodbye."
+    }
+  ]
+}

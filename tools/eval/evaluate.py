@@ -352,8 +352,8 @@ def evaluate_result(result_path: str, verbose: bool = True) -> dict | None:
     if not transfer_expected:
         critical.append(("No unexpected transfer", *_check_no_unexpected_transfer(events)))
 
-    # DATA (skip for pickup_not_found)
-    if branch != "NOT_FOUND":
+    # DATA (skip if status is never delivered)
+    if branch != "NOT_FOUND" and scenario != "wrong_shipper":
         data.append((f"Correct shipper ({expected['shipper_name']})", *_check_shipper_name(events, expected)))
         data.append((f"Correct city ({expected['city']})", *_check_city(events, expected)))
         data.append((f"Correct state ({expected['state']})", *_check_state(events, expected)))

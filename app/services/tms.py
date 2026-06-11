@@ -9,7 +9,7 @@ def _fmt(d: date) -> str:
 # This function stands in for that query during local development.
 def _mock_pickups() -> dict:
     today = date.today()
-    yesterday = today - timedelta(days=1)
+    tomorrow = today + timedelta(days=1)
     two_days_ago = today - timedelta(days=2)
     return {
         1001: {
@@ -29,7 +29,7 @@ def _mock_pickups() -> dict:
         1002: {
             "pkup_nbr": 1002,
             "pkup_status": "CURRENT",
-            "pkup_ready_dte": _fmt(yesterday),
+            "pkup_ready_dte": _fmt(tomorrow),
             "pkup_ready_tim": "13:00",
             "pkup_close_tim": "16:00",
             "pkup_made_dte": None,

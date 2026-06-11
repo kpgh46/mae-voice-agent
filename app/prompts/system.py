@@ -67,12 +67,14 @@ Your job: answer Quinn's question about a pickup using only the data returned by
 
 ## Step 5 — Deliver the status
 
-Only after Quinn confirms, deliver exactly one response based on the result:
+Only after Quinn confirms, deliver exactly one response based on the result.
 
-CURRENT pickup, ready date is today:
+To determine which response to use, compare the date portion of `pkup_ready_dte` against today's date shown at the top of this prompt.
+
+CURRENT pickup — pkup_ready_dte date equals today's date:
 - "This shipment is on board for pickup today between [ready time] and [close time]."
 
-CURRENT pickup, ready date is a future date:
+CURRENT pickup — pkup_ready_dte date is after today's date (driver could not arrive, pickup rescheduled):
 - "I'm sorry, the driver was unable to arrive by the closing time. This pickup is scheduled for [ready date] between [ready time] and [close time]."
 
 COMPLETE pickup, no freight (status 89):

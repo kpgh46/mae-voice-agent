@@ -1,0 +1,171 @@
+{
+  "scenario": "wrong_shipper",
+  "call_sid": "CA452321217f1a6027bdbf6423504591bf",
+  "start_time": "2026-06-11T13:56:57.422561+00:00",
+  "duration_seconds": 77.870905,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-11T13:57:04.867238+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer Service. This is Pitt, Ohio's Automated Voice Agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-11T13:57:05.372627+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:14.744994+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:16.048051+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "What's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-11T13:57:16.410332+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:23.903002+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Sure, take your time."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:24.020678+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:28.845148+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "No, that's not correct."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:30.069088+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for Acme Manufacturing in Pittsburgh, Pennsylvania, is that correct?"
+    },
+    {
+      "timestamp": "2026-06-11T13:57:36.179920+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Could you confirm the pickup number again for me?"
+    },
+    {
+      "timestamp": "2026-06-11T13:57:36.533480+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:42.171341+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thank you."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:42.212721+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:47.754622+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I apologize for the confusion. Let me connect you with..."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:51.695556+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Hi, if you record your name and reason for calling"
+    },
+    {
+      "timestamp": "2026-06-11T13:57:51.738572+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I'll see if this person is available."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:52.045372+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Thank you. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:58.888610+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thanks."
+    },
+    {
+      "timestamp": "2026-06-11T13:57:59.718218+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Please stay online."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:01.015567+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Understood. I'll stay on the line until you're ready to proceed."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:01.292103+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I don't know."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:05.834661+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Hello?"
+    },
+    {
+      "timestamp": "2026-06-11T13:58:06.366398+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hi there, just letting you know that I'm here to assist whenever you're ready. Please let me know how you'd like to proceed."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:11.632163+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:11.815075+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Bye."
+    },
+    {
+      "timestamp": "2026-06-11T13:58:13.382892+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Who is this?"
+    },
+    {
+      "timestamp": "2026-06-11T13:58:14.066168+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "This is Quinn from CH Robinson. I'm calling to check on a pickup we had scheduled."
+    }
+  ]
+}

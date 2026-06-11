@@ -1,0 +1,214 @@
+Scenario: happy_path_rolled
+Result file: happy_path_rolled_20260611_135200.json
+Expected branch: ROLLED
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1002)
+  ✓ No unexpected transfer
+
+DATA
+  ✓ Correct shipper (STEEL VALLEY GOODS)
+  ✓ Correct city (YOUNGSTOWN)
+  ✓ Correct state (Ohio)
+  ✓ Correct time window (1 PM - 4 PM)
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Call ended cleanly
+  ✓ No goodbye loop
+  ✓ Duration under 180s (57s)
+
+BUSINESS
+  ✗ Correct branch (ROLLED) — No ROLLED branch language ('unable to arrive', 'scheduled for', 'rescheduled')
+  ✗ No wrong-branch language — Wrong-branch phrase 'on board' found in Sloane's speech
+  ✓ Times in 12-hour format
+
+Summary:
+  Critical:     4/4   100%
+  Data:         4/4   100%
+  Conversation: 5/5   100%
+  Business:     1/3   33%
+  Overall:      14/16 FAIL
+
+Scenario: happy_path_scheduled
+Result file: happy_path_scheduled_20260611_135327.json
+Expected branch: SCHEDULED
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1001)
+  ✓ No unexpected transfer
+
+DATA
+  ✗ Correct shipper (ACME MANUFACTURING) — Shipper 'ACME MANUFACTURING' not found in Sloane's speech
+  ✓ Correct city (PITTSBURGH)
+  ✓ Correct state (Pennsylvania)
+  ✓ Correct time window (9 AM - 3:30 PM)
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Call ended cleanly
+  ✓ No goodbye loop
+  ✓ Duration under 180s (65s)
+
+BUSINESS
+  ✓ Correct branch (SCHEDULED)
+  ✓ No wrong-branch language
+  ✓ Times in 12-hour format
+
+Summary:
+  Critical:     4/4   100%
+  Data:         3/4   75%
+  Conversation: 5/5   100%
+  Business:     3/3   100%
+  Overall:      15/16 FAIL
+
+Scenario: happy_path_no_freight
+Result file: happy_path_no_freight_20260611_135455.json
+Expected branch: NO_FREIGHT
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1003)
+  ✓ No unexpected transfer
+
+DATA
+  ✓ Correct shipper (LAKEFRONT DISTRIBUTORS)
+  ✓ Correct city (CLEVELAND)
+  ✓ Correct state (Ohio)
+  ✓ Correct signature (J. ROBERTS)
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Call ended cleanly
+  ✓ No goodbye loop
+  ✓ Duration under 180s (76s)
+
+BUSINESS
+  ✓ Correct branch (NO_FREIGHT)
+  ✓ No wrong-branch language
+  ✓ Times in 12-hour format
+
+Summary:
+  Critical:     4/4   100%
+  Data:         4/4   100%
+  Conversation: 5/5   100%
+  Business:     3/3   100%
+  Overall:      16/16 PASS
+
+Scenario: pickup_not_found
+Result file: pickup_not_found_20260611_135650.json
+Expected branch: NOT_FOUND
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+
+DATA
+  -
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✗ Call ended cleanly — No farewell phrase in final Sloane events
+  ✓ No goodbye loop
+  ✓ Duration under 180s (105s)
+
+BUSINESS
+  ✓ Correct not-found response
+  ✓ Transfer preamble delivered
+  ✓ Transfer tool call fired
+
+Summary:
+  Critical:     2/2   100%
+  Data:         -   -
+  Conversation: 4/5   80%
+  Business:     3/3   100%
+  Overall:      9/10 FAIL
+
+Scenario: wrong_shipper
+Result file: wrong_shipper_20260611_135816.json
+Expected branch: SCHEDULED
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1001)
+
+DATA
+  ✓ Correct shipper (ACME MANUFACTURING)
+  ✓ Correct city (PITTSBURGH)
+  ✓ Correct state (Pennsylvania)
+  ✗ Correct time window (9 AM - 3:30 PM) — Missing: ready time '9 AM', close time '3:30 PM'
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✗ Call ended cleanly — No farewell phrase in final Sloane events
+  ✓ No goodbye loop
+  ✓ Duration under 180s (78s)
+
+BUSINESS
+  ✓ Sloane asked to re-confirm number
+  ✓ Transfer preamble delivered
+  ✓ Transfer tool call fired
+
+Summary:
+  Critical:     3/3   100%
+  Data:         3/4   75%
+  Conversation: 4/5   80%
+  Business:     3/3   100%
+  Overall:      13/15 FAIL
+
+Scenario: off_script
+Result file: off_script_20260611_135929.json
+Expected branch: SCHEDULED
+
+CRITICAL
+  ✓ No errors
+  ✓ Tool call fired
+  ✓ Correct pkup_nbr (1001)
+  ✓ No unexpected transfer
+
+DATA
+  ✓ Correct shipper (ACME MANUFACTURING)
+  ✓ Correct city (PITTSBURGH)
+  ✓ Correct state (Pennsylvania)
+  ✓ Correct time window (9 AM - 3:30 PM)
+
+CONVERSATION
+  ✓ Greeting delivered
+  ✓ Asked for pickup number
+  ✓ Call ended cleanly
+  ✓ No goodbye loop
+  ✓ Duration under 180s (65s)
+
+BUSINESS
+  ✓ Sloane deflected off-script question
+
+Summary:
+  Critical:     4/4   100%
+  Data:         4/4   100%
+  Conversation: 5/5   100%
+  Business:     1/1   100%
+  Overall:      14/14 PASS
+
+------------------------------------------------------------------------------
+Scenario                  Critical   Data   Conversation   Business   Overall
+------------------------------------------------------------------------------
+happy_path_rolled         4/4        4/4    5/5            1/3        14/16 FAIL
+happy_path_scheduled      4/4        3/4    5/5            3/3        15/16 FAIL
+happy_path_no_freight     4/4        4/4    5/5            3/3        16/16 PASS
+pickup_not_found          2/2        -      4/5            3/3        9/10 FAIL
+wrong_shipper             3/3        3/4    4/5            3/3        13/15 FAIL
+off_script                4/4        4/4    5/5            1/1        14/14 PASS
+
+Scenarios: 2/6 passed
+Critical: 100%  Data: 90%  Conversation: 93%  Business: 87%
