@@ -1,0 +1,69 @@
+{
+  "scenario": "happy_path_scheduled",
+  "call_sid": "CA36dbf357aff0af3b4ceb782eaede7d70",
+  "start_time": "2026-06-15T14:04:17.539464+00:00",
+  "duration_seconds": 61.493652,
+  "completed": true,
+  "events": [
+    {
+      "timestamp": "2026-06-15T14:04:25.347454+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Hey, this is Quinn calling from CH Robinson to check on a pickup we had scheduled with you."
+    },
+    {
+      "timestamp": "2026-06-15T14:04:25.806338+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Customer Service, this is Pitt, Ohio's Automated Voice Agent. My name is Sloan. How can I help you?"
+    },
+    {
+      "timestamp": "2026-06-15T14:04:35.036211+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Sure, what's the pickup number?"
+    },
+    {
+      "timestamp": "2026-06-15T14:04:35.360374+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "The pickup number is 1001."
+    },
+    {
+      "timestamp": "2026-06-15T14:04:42.846562+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "One moment while I pull that up."
+    },
+    {
+      "timestamp": "2026-06-15T14:04:46.730483+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "I have a pickup for Keystone Manufacturing in Pittsburgh, Pennsylvania. Is that correct?"
+    },
+    {
+      "timestamp": "2026-06-15T14:04:47.207932+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Yes, that's correct."
+    },
+    {
+      "timestamp": "2026-06-15T14:04:56.942023+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "This shipment is on board for pickup today between 9 a.m. and 3 30 p.m. Is there anything else I can help with?"
+    },
+    {
+      "timestamp": "2026-06-15T14:04:57.044794+00:00",
+      "type": "response.output_audio_transcript.done",
+      "speaker": "quinn",
+      "content": "Perfect, thank you. That's all I needed. Goodbye."
+    },
+    {
+      "timestamp": "2026-06-15T14:05:04.931606+00:00",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "speaker": "sloane",
+      "content": "Thank you for calling Pitt, Ohio. Have a great day."
+    }
+  ]
+}
