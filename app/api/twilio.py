@@ -4,6 +4,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import Response
 
+from app.config import settings
 from app.services.openai_rt import connect_session
 from app.services.relay import relay
 from app.services.transcripts import TranscriptCollector
@@ -37,7 +38,7 @@ async def incoming_call(request: Request):
 async def twilio_stream(websocket: WebSocket):
     await websocket.accept()
     call_id = str(uuid4())
-    collector = TranscriptCollector()
+    collector = TranscriptCollector(transcript_dir=settings.transcript_dir)
     try:
         openai_ws = await connect_session()
         await relay(websocket, openai_ws, collector)

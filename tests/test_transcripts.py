@@ -1,4 +1,5 @@
 import json
+import logging
 import pytest
 
 from app.services.transcripts import TranscriptCollector
@@ -123,3 +124,16 @@ def test_save_multiple_events_in_order(tmp_path, monkeypatch):
     assert data["events"][0]["speaker"] == "quinn"
     assert data["events"][1]["speaker"] == "sloane"
     assert data["events"][2]["type"] == "response.function_call_arguments.done"
+
+
+def test_save_failure_is_non_fatal(tmp_path, caplog):
+    # Place a file at the transcript_dir path so mkdir raises — simulates a
+    # permission error or read-only filesystem inside a container.
+    bad_dir = tmp_path / "transcripts"
+    bad_dir.write_text("not a directory")
+
+    collector = TranscriptCollector(transcript_dir=str(bad_dir))
+    with caplog.at_level(logging.WARNING, logger="app.services.transcripts"):
+        collector.save("call-fail")  # must not raise
+
+    assert any("Transcript save failed" in r.message for r in caplog.records)

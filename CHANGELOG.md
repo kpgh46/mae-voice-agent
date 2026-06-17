@@ -3,6 +3,19 @@
 ## Unreleased
 
 ### Added
+- `Dockerfile` — production container image based on `python:3.11-slim`. Installs dependencies in a separate cached layer, creates a non-root `appuser`, copies only `app/`, exposes port 8000, and starts uvicorn bound to `0.0.0.0` without `--reload`. No SQL Server drivers included — those will be added when the real TMS integration is wired up.
+- `.dockerignore` — excludes `.env`, `.venv`, `__pycache__`, `*.pyc`, `tools/`, `tests/`, `transcripts/`, `.git/`, `.pytest_cache/`, and `docs/` from the Docker build context.
+
+### Changed
+- `app/config.py` — added `TRANSCRIPT_DIR` setting (default: `"transcripts"`) so the transcript output path is configurable via env var without rebuilding the image.
+- `app/services/transcripts.py` — `TranscriptCollector.__init__` now accepts `transcript_dir` (default `"transcripts"`); `save()` uses it instead of the hardcoded path. `save()` is now wrapped in try/except — a write failure logs a warning and returns rather than crashing the call.
+- `app/api/twilio.py` — passes `settings.transcript_dir` when constructing `TranscriptCollector`.
+- `Dockerfile` — creates `/app/transcripts` and grants ownership to `appuser` (while still root) so transcript writes succeed in the container.
+- `tests/test_transcripts.py` — added `test_save_failure_is_non_fatal`: verifies that a blocked write path logs a warning instead of raising.
+
+---
+
+### Added
 - `tools/eval/` — deterministic regression suite that verifies voice agent behavior against expected outcomes without LLM calls.
   - `tools/eval/expected.py` — ground-truth dict mapping each scenario name to its expected TMS data (pickup number, branch, shipper, city, state, time window or signature). Each scenario now includes a `transfer_expected` flag (`True` for `wrong_shipper` and `pickup_not_found`, `False` for all others). Values sourced from `app/services/tms.py` mock data.
   - `tools/eval/evaluate.py` — evaluates a single result JSON across four check categories: CRITICAL (no errors, tool call fired, correct pickup number, no unexpected transfer for non-transfer scenarios), DATA (shipper/city/state/time window or signature match), CONVERSATION (greeting, asked for number, clean ending, no goodbye loop, duration), and BUSINESS (correct branch taken, no wrong-branch language, 12-hour time format; transfer scenarios additionally check that the transfer preamble was delivered and the transfer tool call fired). Prints a detailed scorecard with per-check pass/fail. Exit code 1 on any failure.

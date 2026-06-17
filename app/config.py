@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     inbound_agent_name: str = "Quinn"
     agent_voice: str = "alloy"
 
+    transcript_dir: str = "transcripts"
+
     # Empty defaults: tms is mocked locally and transcripts write to filesystem; both require
     # real values in production.
     tms_connection_string: str = ""

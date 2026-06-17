@@ -25,6 +25,7 @@ The entry point. Creates the FastAPI app, registers the Twilio router, and sets 
 
 **`app/api/twilio.py`**
 Defines two endpoints:
+
 - `POST /twilio/incoming` — the initial webhook Twilio hits when a call comes in. Returns TwiML telling Twilio to open an audio stream to `/ws/twilio`. Quick handshake, exits immediately.
 - `WebSocket /ws/twilio` — the persistent connection that lives for the entire call. Opens a connection to OpenAI, then calls `relay()` with both WebSocket connections. Saves the transcript when the call ends regardless of how it ends.
 
