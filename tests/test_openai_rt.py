@@ -36,7 +36,7 @@ async def test_connect_session_raises_on_unexpected_event():
         return mock_ws
 
     with patch("app.services.openai_rt.websockets.connect", mock_connect):
-        with pytest.raises(RuntimeError, match="Unexpected first event"):
+        with pytest.raises(RuntimeError, match="OpenAI connection failed"):
             await connect_session()
 
     mock_ws.close.assert_called_once()

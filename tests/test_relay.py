@@ -297,8 +297,9 @@ async def test_transfer_to_agent_calls_twilio_and_closes_openai():
             mock_settings.transfer_phone_number = "+15550001234"
             mock_settings.twilio_account_sid = "AC_TEST"
             mock_settings.twilio_auth_token = "TOKEN"
-            with patch.object(openai_ws, "closed", False):
-                await relay(twilio_ws, openai_ws)
+            with patch("app.services.relay.asyncio.sleep", new=AsyncMock()):
+                with patch.object(openai_ws, "closed", False):
+                    await relay(twilio_ws, openai_ws)
 
     mock_transfer.assert_called_once_with("CA_TEST_123", "+15550001234")
     openai_ws.close.assert_called()
