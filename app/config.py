@@ -17,6 +17,11 @@ class Settings(BaseSettings):
 
     transcript_dir: str = "transcripts"
 
+    # TMS Azure Function (replaces direct SQL when USE_MOCK_TMS is false)
+    tms_function_url: str = ""
+    tms_function_key: str = ""
+    use_mock_tms: bool = True
+
     # Empty defaults: tms is mocked locally and transcripts write to filesystem; both require
     # real values in production.
     tms_connection_string: str = ""

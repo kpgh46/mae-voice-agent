@@ -1,4 +1,11 @@
+import logging
 from datetime import date, timedelta
+
+import httpx
+
+from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 def _fmt(d: date) -> str:
@@ -99,11 +106,36 @@ def _compute_branch(record: dict) -> str:
     return "ROLLED"
 
 
-def lookup_pickup(pkup_nbr: int) -> dict:
-    record = _mock_pickups().get(pkup_nbr)
-    if record is None:
-        return {"error": "not_found", "pkup_nbr": pkup_nbr}
+def _postprocess(record: dict) -> dict:
     result = dict(record)
     result["ship_state"] = _STATE_NAMES.get(result["ship_state"], result["ship_state"])
     result["branch"] = _compute_branch(record)
     return result
+
+
+def _fetch_from_function(pkup_nbr: int) -> dict:
+    try:
+        resp = httpx.get(
+            settings.tms_function_url,
+            params={"pkup_nbr": pkup_nbr},
+            headers={"x-functions-key": settings.tms_function_key},
+            timeout=10,
+        )
+    except httpx.HTTPError as exc:
+        logger.error("TMS function request failed: %s", exc)
+        return {"error": "tms_error", "pkup_nbr": pkup_nbr}
+    if resp.status_code == 404:
+        return {"error": "not_found", "pkup_nbr": pkup_nbr}
+    if resp.status_code != 200:
+        logger.error("TMS function returned %d: %s", resp.status_code, resp.text)
+        return {"error": "tms_error", "pkup_nbr": pkup_nbr}
+    return _postprocess(resp.json())
+
+
+def lookup_pickup(pkup_nbr: int) -> dict:
+    if not settings.use_mock_tms:
+        return _fetch_from_function(pkup_nbr)
+    record = _mock_pickups().get(pkup_nbr)
+    if record is None:
+        return {"error": "not_found", "pkup_nbr": pkup_nbr}
+    return _postprocess(record)

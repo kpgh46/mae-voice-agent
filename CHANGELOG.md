@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+- `app/services/tms.py` — `lookup_pickup` now calls a TMS Azure Function over HTTP (via `httpx`) when `USE_MOCK_TMS` is `false`. The function returns raw TMS data; existing post-processing (`_compute_branch`, `_STATE_NAMES` expansion) still runs locally. On 404 returns `not_found`; on timeout/connection error/non-200 returns `tms_error` (triggers Sloane's transfer-to-agent path). When `USE_MOCK_TMS` is `true` (default), the existing hardcoded mock data is used unchanged.
+- `app/config.py` — added `TMS_FUNCTION_URL`, `TMS_FUNCTION_KEY`, and `USE_MOCK_TMS` settings.
+- `.env.example` — added `USE_MOCK_TMS`, `TMS_FUNCTION_URL`, `TMS_FUNCTION_KEY`.
+- `tests/test_tms.py` — added HTTP-mode tests (successful lookup with post-processing, 404, server error, timeout, connection error) alongside existing mock-mode tests.
+
 ### Added
 - `Dockerfile` — production container image based on `python:3.11-slim`. Installs dependencies in a separate cached layer, creates a non-root `appuser`, copies only `app/`, exposes port 8000, and starts uvicorn bound to `0.0.0.0` without `--reload`. No SQL Server drivers included — those will be added when the real TMS integration is wired up.
 - `.dockerignore` — excludes `.env`, `.venv`, `__pycache__`, `*.pyc`, `tools/`, `tests/`, `transcripts/`, `.git/`, `.pytest_cache/`, and `docs/` from the Docker build context.
