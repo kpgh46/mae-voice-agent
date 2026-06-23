@@ -2,7 +2,8 @@ import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, Request, WebSocket
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
+from twilio.request_validator import RequestValidator
 
 from app.config import settings
 from app.services.openai_rt import connect_session
@@ -12,11 +13,23 @@ from app.services.transcripts import TranscriptCollector
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+_validator = RequestValidator(settings.twilio_auth_token)
+
 
 @router.post("/twilio/incoming")
 async def incoming_call(request: Request):
-    # Use x-forwarded-proto rather than request.url.scheme: the app runs behind a proxy,
-    # so request.url.scheme is always "http" even in production where Twilio requires wss://.
+    if settings.validate_twilio_signature:
+        form_data = await request.form()
+        params = dict(form_data)
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host", request.url.netloc)
+        url = f"https://{host}/twilio/incoming"
+        signature = request.headers.get("x-twilio-signature", "")
+        if not _validator.validate(url, params, signature):
+            logger.warning("Twilio signature validation failed url=%s", url)
+            return JSONResponse(status_code=403, content={"detail": "Invalid Twilio signature"})
+    else:
+        logger.warning("Twilio signature validation is disabled")
+
     forwarded_proto = request.headers.get("x-forwarded-proto", request.url.scheme)
     scheme = "wss" if forwarded_proto == "https" else "ws"
     host = request.headers.get("host", request.url.netloc)

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+- Twilio webhook signature validation on `/twilio/incoming` using `twilio.request_validator.RequestValidator`. Rejects requests with invalid or missing `X-Twilio-Signature` with HTTP 403 before any work is done. Reconstructs the public URL from `X-Forwarded-Host` / `Host` headers so validation works behind Cloudflare and Azure proxies.
+- `VALIDATE_TWILIO_SIGNATURE` config flag (default `true`) in `app/config.py` and `.env.example`. When `false`, validation is skipped with a logged warning — useful for local dev.
+- `python-multipart` added to `requirements.txt` (required by FastAPI for form data parsing).
+- `tests/test_twilio_webhook.py` — 5 new tests: valid signature accepted, invalid signature rejected, missing signature rejected, validation disabled skips check, `X-Forwarded-Host` used for URL reconstruction.
+
 ### Changed
 - `app/services/tms.py` — `lookup_pickup` now calls a TMS Azure Function over HTTP (via `httpx`) when `USE_MOCK_TMS` is `false`. The function returns raw TMS data; existing post-processing (`_compute_branch`, `_STATE_NAMES` expansion) still runs locally. On 404 returns `not_found`; on timeout/connection error/non-200 returns `tms_error` (triggers Sloane's transfer-to-agent path). When `USE_MOCK_TMS` is `true` (default), the existing hardcoded mock data is used unchanged.
 - `app/config.py` — added `TMS_FUNCTION_URL`, `TMS_FUNCTION_KEY`, and `USE_MOCK_TMS` settings.
