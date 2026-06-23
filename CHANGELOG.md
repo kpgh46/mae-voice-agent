@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- Azure Blob Storage backend for transcript archiving. Set `TRANSCRIPT_BACKEND=blob` to write transcripts to Azure Blob Storage using `DefaultAzureCredential` (Managed Identity). Blob path mirrors local structure: `{date}/{call_id}.json` within the configured container. Local filesystem remains the default (`TRANSCRIPT_BACKEND=local`).
+- `TRANSCRIPT_BACKEND`, `TRANSCRIPT_BLOB_ACCOUNT`, `TRANSCRIPT_BLOB_CONTAINER` config vars in `app/config.py` and `.env.example`.
+- `azure-storage-blob` and `azure-identity` added to `requirements.txt`.
+- `tests/test_transcripts.py` — 3 new tests: blob mode uploads correctly (mocked Azure SDK), blob write failure is non-fatal, local mode still works when backend is explicitly set.
+
+### Added
 - Twilio webhook signature validation on `/twilio/incoming` using `twilio.request_validator.RequestValidator`. Rejects requests with invalid or missing `X-Twilio-Signature` with HTTP 403 before any work is done. Reconstructs the public URL from `X-Forwarded-Host` / `Host` headers so validation works behind Cloudflare and Azure proxies.
 - `VALIDATE_TWILIO_SIGNATURE` config flag (default `true`) in `app/config.py` and `.env.example`. When `false`, validation is skipped with a logged warning — useful for local dev.
 - `python-multipart` added to `requirements.txt` (required by FastAPI for form data parsing).

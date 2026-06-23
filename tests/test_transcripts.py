@@ -1,7 +1,10 @@
 import json
 import logging
+from unittest.mock import MagicMock, patch
+
 import pytest
 
+from app.config import settings
 from app.services.transcripts import TranscriptCollector
 
 
@@ -137,3 +140,67 @@ def test_save_failure_is_non_fatal(tmp_path, caplog):
         collector.save("call-fail")  # must not raise
 
     assert any("Transcript save failed" in r.message for r in caplog.records)
+
+
+# --- blob mode ---
+
+def test_blob_mode_uploads_transcript(monkeypatch):
+    monkeypatch.setattr(settings, "transcript_backend", "blob")
+    monkeypatch.setattr(settings, "transcript_blob_account", "sloanetranscripts")
+    monkeypatch.setattr(settings, "transcript_blob_container", "transcripts")
+
+    mock_cred = MagicMock()
+    mock_container = MagicMock()
+    mock_blob_client = MagicMock()
+    mock_blob_client.get_container_client.return_value = mock_container
+
+    with patch("azure.identity.DefaultAzureCredential", return_value=mock_cred), \
+         patch("azure.storage.blob.BlobServiceClient", return_value=mock_blob_client) as mock_blob_cls:
+        collector = TranscriptCollector()
+        collector.add_event(_sloane_transcript_event("Hello from Sloane."))
+        collector.save("call-blob-1")
+
+        mock_blob_cls.assert_called_once_with(
+            "https://sloanetranscripts.blob.core.windows.net", credential=mock_cred
+        )
+        mock_blob_client.get_container_client.assert_called_once_with("transcripts")
+
+        upload_call = mock_container.upload_blob
+        assert upload_call.call_count == 1
+        blob_name = upload_call.call_args[0][0]
+        date_str = collector._start_time.strftime("%Y-%m-%d")
+        assert blob_name == f"{date_str}/call-blob-1.json"
+        data = json.loads(upload_call.call_args[0][1])
+        assert data["call_id"] == "call-blob-1"
+        assert len(data["events"]) == 1
+
+
+def test_blob_mode_failure_is_non_fatal(monkeypatch, caplog):
+    monkeypatch.setattr(settings, "transcript_backend", "blob")
+    monkeypatch.setattr(settings, "transcript_blob_account", "sloanetranscripts")
+    monkeypatch.setattr(settings, "transcript_blob_container", "transcripts")
+
+    mock_blob_client = MagicMock()
+    mock_blob_client.get_container_client.return_value.upload_blob.side_effect = (
+        RuntimeError("Azure unavailable")
+    )
+
+    with patch("azure.identity.DefaultAzureCredential"), \
+         patch("azure.storage.blob.BlobServiceClient", return_value=mock_blob_client):
+        collector = TranscriptCollector()
+        with caplog.at_level(logging.WARNING, logger="app.services.transcripts"):
+            collector.save("call-blob-fail")  # must not raise
+
+    assert any("Transcript save failed" in r.message for r in caplog.records)
+
+
+def test_local_mode_still_works_when_backend_set(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "transcript_backend", "local")
+    monkeypatch.chdir(tmp_path)
+
+    collector = TranscriptCollector()
+    collector.save("call-local-1")
+
+    date_str = collector._start_time.strftime("%Y-%m-%d")
+    path = tmp_path / "transcripts" / date_str / "call-local-1.json"
+    assert path.exists()

@@ -6,3 +6,5 @@ websockets==16.0
 pydantic-settings==2.14.1
 python-multipart==0.0.20
 twilio>=9.0.0
+azure-storage-blob>=12.20.0
+azure-identity>=1.17.0

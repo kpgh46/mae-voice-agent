@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     agent_voice: str = "alloy"
 
     transcript_dir: str = "transcripts"
+    transcript_backend: str = "local"
+    transcript_blob_account: str = ""
+    transcript_blob_container: str = "transcripts"
     validate_twilio_signature: bool = True
 
     # TMS Azure Function (replaces direct SQL when USE_MOCK_TMS is false)
