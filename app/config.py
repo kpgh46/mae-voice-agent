@@ -1,3 +1,4 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -33,6 +34,15 @@ class Settings(BaseSettings):
     azure_storage_connection_string: str = ""
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
+
+    @model_validator(mode="after")
+    def _check_twilio_auth_token(self):
+        if self.validate_twilio_signature and not self.twilio_auth_token:
+            raise ValueError(
+                "TWILIO_AUTH_TOKEN is required when VALIDATE_TWILIO_SIGNATURE is true. "
+                "Set the token or set VALIDATE_TWILIO_SIGNATURE=false for local dev."
+            )
+        return self
 
 
 settings = Settings()

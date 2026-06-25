@@ -98,7 +98,7 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                             logger.exception("Malformed tool call event: %s", msg)
                             continue
                         try:
-                            result = tms.lookup_pickup(pkup_nbr)
+                            result = await tms.lookup_pickup(pkup_nbr)
                         except Exception:
                             logger.exception("TMS lookup failed for pkup_nbr=%s", pkup_nbr)
                             result = {"error": "Lookup unavailable"}

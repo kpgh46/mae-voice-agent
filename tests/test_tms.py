@@ -1,11 +1,13 @@
 # All pickup numbers (1001–1004) are mock fixture IDs defined in tms.py's _mock_pickups().
 from datetime import date, timedelta
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
 
 from app.services.tms import lookup_pickup
+
+pytestmark = pytest.mark.anyio
 
 today = date.today()
 tomorrow = today + timedelta(days=1)
@@ -19,8 +21,8 @@ def _fmt(d: date) -> str:
 # ── Mock-mode tests (USE_MOCK_TMS=true, the default) ──
 
 
-def test_mock_scheduled_today():
-    result = lookup_pickup(1001)
+async def test_mock_scheduled_today():
+    result = await lookup_pickup(1001)
     assert result["branch"] == "SCHEDULED"
     assert result["pkup_status"] == "CURRENT"
     assert result["pkup_ready_dte"] == _fmt(today)
@@ -31,8 +33,8 @@ def test_mock_scheduled_today():
     assert result["pkup_close_tim"] == "15:30"
 
 
-def test_mock_rolled():
-    result = lookup_pickup(1002)
+async def test_mock_rolled():
+    result = await lookup_pickup(1002)
     assert result["branch"] == "ROLLED"
     assert result["pkup_status"] == "CURRENT"
     assert result["pkup_ready_dte"] == _fmt(tomorrow)
@@ -40,8 +42,8 @@ def test_mock_rolled():
     assert result["pkup_close_tim"] == "16:00"
 
 
-def test_mock_no_freight_with_signature():
-    result = lookup_pickup(1003)
+async def test_mock_no_freight_with_signature():
+    result = await lookup_pickup(1003)
     assert result["branch"] == "NO_FREIGHT"
     assert result["pkup_status"] == "COMPLETE"
     assert result["PUSeqStatus"] == 89
@@ -50,16 +52,16 @@ def test_mock_no_freight_with_signature():
     assert result["signature"] == "J. ROBERTS"
 
 
-def test_mock_no_freight_without_signature():
-    result = lookup_pickup(1004)
+async def test_mock_no_freight_without_signature():
+    result = await lookup_pickup(1004)
     assert result["branch"] == "NO_FREIGHT"
     assert result["pkup_status"] == "COMPLETE"
     assert result["PUSeqStatus"] == 89
     assert result["signature"] is None
 
 
-def test_mock_not_found():
-    result = lookup_pickup(999999)
+async def test_mock_not_found():
+    result = await lookup_pickup(999999)
     assert result["error"] == "not_found"
     assert result["pkup_nbr"] == 999999
 
@@ -95,11 +97,14 @@ def _use_real_tms():
 @pytest.mark.usefixtures("_use_real_tms")
 class TestHTTPMode:
 
-    def test_successful_lookup(self):
+    async def test_successful_lookup(self):
         response = httpx.Response(200, json=RAW_FUNCTION_RESPONSE)
-        with patch("app.services.tms.httpx.get", return_value=response) as mock_get:
-            result = lookup_pickup(5001)
-            mock_get.assert_called_once_with(
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.return_value = response
+        with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
+            result = await lookup_pickup(5001)
+            mock_client.get.assert_called_once_with(
                 "https://func.example.com/api/lookup_pickup",
                 params={"pkup_nbr": 5001},
                 headers={"x-functions-key": "test-key"},
@@ -109,24 +114,36 @@ class TestHTTPMode:
         assert result["branch"] == "SCHEDULED"
         assert result["ship_name"] == "ACME CORP"
 
-    def test_not_found_404(self):
+    async def test_not_found_404(self):
         response = httpx.Response(404)
-        with patch("app.services.tms.httpx.get", return_value=response):
-            result = lookup_pickup(9999)
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.return_value = response
+        with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
+            result = await lookup_pickup(9999)
         assert result == {"error": "not_found", "pkup_nbr": 9999}
 
-    def test_server_error_returns_tms_error(self):
+    async def test_server_error_returns_tms_error(self):
         response = httpx.Response(500, text="Internal Server Error")
-        with patch("app.services.tms.httpx.get", return_value=response):
-            result = lookup_pickup(5001)
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.return_value = response
+        with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
+            result = await lookup_pickup(5001)
         assert result == {"error": "tms_error", "pkup_nbr": 5001}
 
-    def test_timeout_returns_tms_error(self):
-        with patch("app.services.tms.httpx.get", side_effect=httpx.ConnectTimeout("timed out")):
-            result = lookup_pickup(5001)
+    async def test_timeout_returns_tms_error(self):
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.side_effect = httpx.ConnectTimeout("timed out")
+        with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
+            result = await lookup_pickup(5001)
         assert result == {"error": "tms_error", "pkup_nbr": 5001}
 
-    def test_connection_error_returns_tms_error(self):
-        with patch("app.services.tms.httpx.get", side_effect=httpx.ConnectError("refused")):
-            result = lookup_pickup(5001)
+    async def test_connection_error_returns_tms_error(self):
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.side_effect = httpx.ConnectError("refused")
+        with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
+            result = await lookup_pickup(5001)
         assert result == {"error": "tms_error", "pkup_nbr": 5001}

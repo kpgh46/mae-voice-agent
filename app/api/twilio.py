@@ -58,8 +58,4 @@ async def twilio_stream(websocket: WebSocket):
     except Exception:
         logger.exception("Call failed call_id=%s", call_id)
     finally:
-        # Save transcript in finally so the call record is preserved even when relay raises.
-        try:
-            collector.save(call_id)
-        except Exception:
-            logger.exception("Failed to save transcript call_id=%s", call_id)
+        await collector.save(call_id)

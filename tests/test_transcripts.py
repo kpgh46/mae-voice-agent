@@ -1,6 +1,6 @@
 import json
 import logging
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -74,24 +74,25 @@ def test_add_event_each_has_timestamp():
 
 # --- save ---
 
-def test_save_creates_file(tmp_path, monkeypatch):
-    # TranscriptCollector writes to a relative path; chdir prevents polluting the project tree.
+@pytest.mark.anyio
+async def test_save_creates_file(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "transcript_backend", "local")
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
-    collector.save("call-abc123")
+    await collector.save("call-abc123")
 
     date_str = collector._start_time.strftime("%Y-%m-%d")
     path = tmp_path / "transcripts" / date_str / "call-abc123.json"
     assert path.exists()
 
 
-def test_save_file_has_correct_structure(tmp_path, monkeypatch):
+@pytest.mark.anyio
+async def test_save_file_has_correct_structure(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "transcript_backend", "local")
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
     collector.add_event(_sloane_transcript_event("Sloane speaking."))
-    collector.save("call-xyz")
+    await collector.save("call-xyz")
 
     date_str = collector._start_time.strftime("%Y-%m-%d")
     data = json.loads((tmp_path / "transcripts" / date_str / "call-xyz.json").read_text())
@@ -105,25 +106,27 @@ def test_save_file_has_correct_structure(tmp_path, monkeypatch):
     assert data["events"][0]["speaker"] == "sloane"
 
 
-def test_save_empty_collector(tmp_path, monkeypatch):
+@pytest.mark.anyio
+async def test_save_empty_collector(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "transcript_backend", "local")
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
-    collector.save("call-empty")
+    await collector.save("call-empty")
 
     date_str = collector._start_time.strftime("%Y-%m-%d")
     data = json.loads((tmp_path / "transcripts" / date_str / "call-empty.json").read_text())
     assert data["events"] == []
 
 
-def test_save_multiple_events_in_order(tmp_path, monkeypatch):
+@pytest.mark.anyio
+async def test_save_multiple_events_in_order(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "transcript_backend", "local")
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
     collector.add_event(_quinn_transcript_event("hello quinn"))
     collector.add_event(_sloane_transcript_event("hello sloane"))
     collector.add_event(_tool_call_event())
-    collector.save("call-multi")
+    await collector.save("call-multi")
 
     date_str = collector._start_time.strftime("%Y-%m-%d")
     data = json.loads((tmp_path / "transcripts" / date_str / "call-multi.json").read_text())
@@ -133,37 +136,39 @@ def test_save_multiple_events_in_order(tmp_path, monkeypatch):
     assert data["events"][2]["type"] == "response.function_call_arguments.done"
 
 
-def test_save_failure_is_non_fatal(tmp_path, caplog, monkeypatch):
+@pytest.mark.anyio
+async def test_save_failure_is_non_fatal(tmp_path, caplog, monkeypatch):
     monkeypatch.setattr(settings, "transcript_backend", "local")
-    # Place a file at the transcript_dir path so mkdir raises — simulates a
-    # permission error or read-only filesystem inside a container.
     bad_dir = tmp_path / "transcripts"
     bad_dir.write_text("not a directory")
 
     collector = TranscriptCollector(transcript_dir=str(bad_dir))
     with caplog.at_level(logging.WARNING, logger="app.services.transcripts"):
-        collector.save("call-fail")  # must not raise
+        await collector.save("call-fail")  # must not raise
 
     assert any("Transcript save failed" in r.message for r in caplog.records)
 
 
 # --- blob mode ---
 
-def test_blob_mode_uploads_transcript(monkeypatch):
+@pytest.mark.anyio
+async def test_blob_mode_uploads_transcript(monkeypatch):
     monkeypatch.setattr(settings, "transcript_backend", "blob")
     monkeypatch.setattr(settings, "transcript_blob_account", "sloanetranscripts")
     monkeypatch.setattr(settings, "transcript_blob_container", "transcripts")
 
-    mock_cred = MagicMock()
-    mock_container = MagicMock()
-    mock_blob_client = MagicMock()
-    mock_blob_client.get_container_client.return_value = mock_container
+    mock_cred = AsyncMock()
+    mock_cred.__aenter__.return_value = mock_cred
+    mock_container = AsyncMock()
+    mock_blob_client = AsyncMock()
+    mock_blob_client.__aenter__.return_value = mock_blob_client
+    mock_blob_client.get_container_client = MagicMock(return_value=mock_container)
 
-    with patch("azure.identity.DefaultAzureCredential", return_value=mock_cred), \
-         patch("azure.storage.blob.BlobServiceClient", return_value=mock_blob_client) as mock_blob_cls:
+    with patch("azure.identity.aio.DefaultAzureCredential", return_value=mock_cred), \
+         patch("azure.storage.blob.aio.BlobServiceClient", return_value=mock_blob_client) as mock_blob_cls:
         collector = TranscriptCollector()
         collector.add_event(_sloane_transcript_event("Hello from Sloane."))
-        collector.save("call-blob-1")
+        await collector.save("call-blob-1")
 
         mock_blob_cls.assert_called_once_with(
             "https://sloanetranscripts.blob.core.windows.net", credential=mock_cred
@@ -180,31 +185,36 @@ def test_blob_mode_uploads_transcript(monkeypatch):
         assert len(data["events"]) == 1
 
 
-def test_blob_mode_failure_is_non_fatal(monkeypatch, caplog):
+@pytest.mark.anyio
+async def test_blob_mode_failure_is_non_fatal(monkeypatch, caplog):
     monkeypatch.setattr(settings, "transcript_backend", "blob")
     monkeypatch.setattr(settings, "transcript_blob_account", "sloanetranscripts")
     monkeypatch.setattr(settings, "transcript_blob_container", "transcripts")
 
-    mock_blob_client = MagicMock()
-    mock_blob_client.get_container_client.return_value.upload_blob.side_effect = (
-        RuntimeError("Azure unavailable")
-    )
+    mock_container = AsyncMock()
+    mock_container.upload_blob.side_effect = RuntimeError("Azure unavailable")
+    mock_cred = AsyncMock()
+    mock_cred.__aenter__.return_value = mock_cred
+    mock_blob_client = AsyncMock()
+    mock_blob_client.__aenter__.return_value = mock_blob_client
+    mock_blob_client.get_container_client = MagicMock(return_value=mock_container)
 
-    with patch("azure.identity.DefaultAzureCredential"), \
-         patch("azure.storage.blob.BlobServiceClient", return_value=mock_blob_client):
+    with patch("azure.identity.aio.DefaultAzureCredential", return_value=mock_cred), \
+         patch("azure.storage.blob.aio.BlobServiceClient", return_value=mock_blob_client):
         collector = TranscriptCollector()
         with caplog.at_level(logging.WARNING, logger="app.services.transcripts"):
-            collector.save("call-blob-fail")  # must not raise
+            await collector.save("call-blob-fail")  # must not raise
 
     assert any("Transcript save failed" in r.message for r in caplog.records)
 
 
-def test_local_mode_still_works_when_backend_set(monkeypatch, tmp_path):
+@pytest.mark.anyio
+async def test_local_mode_still_works_when_backend_set(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "transcript_backend", "local")
     monkeypatch.chdir(tmp_path)
 
     collector = TranscriptCollector()
-    collector.save("call-local-1")
+    await collector.save("call-local-1")
 
     date_str = collector._start_time.strftime("%Y-%m-%d")
     path = tmp_path / "transcripts" / date_str / "call-local-1.json"

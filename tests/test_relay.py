@@ -208,7 +208,7 @@ async def test_tool_call_lookup_pickup_sends_result_to_openai():
     )
     mock_result = {"pkup_status": "CURRENT", "ship_name": "ACME MANUFACTURING"}
 
-    with patch.object(relay_module.tms, "lookup_pickup", return_value=mock_result):
+    with patch.object(relay_module.tms, "lookup_pickup", new=AsyncMock(return_value=mock_result)):
         with patch.object(openai_ws, "closed", False):
             await relay(twilio_ws, openai_ws)
 
@@ -234,7 +234,7 @@ async def test_tool_call_passes_pickup_number_to_tms():
         ConnectionClosedOK(None, None),
     )
 
-    with patch.object(relay_module.tms, "lookup_pickup", return_value={}) as mock_lookup:
+    with patch.object(relay_module.tms, "lookup_pickup", new=AsyncMock(return_value={})) as mock_lookup:
         with patch.object(openai_ws, "closed", False):
             await relay(twilio_ws, openai_ws)
 
@@ -252,7 +252,7 @@ async def test_audio_forwarding_unaffected_by_tool_call():
         ConnectionClosedOK(None, None),
     )
 
-    with patch.object(relay_module.tms, "lookup_pickup", return_value={}):
+    with patch.object(relay_module.tms, "lookup_pickup", new=AsyncMock(return_value={})):
         with patch.object(openai_ws, "closed", False):
             await relay(twilio_ws, openai_ws)
 
@@ -315,7 +315,7 @@ async def test_unexpected_tms_exception_sends_error_output_and_call_survives():
         ConnectionClosedOK(None, None),
     )
 
-    with patch.object(relay_module.tms, "lookup_pickup", side_effect=RuntimeError("DB connection lost")):
+    with patch.object(relay_module.tms, "lookup_pickup", new=AsyncMock(side_effect=RuntimeError("DB connection lost"))):
         with patch.object(openai_ws, "closed", False):
             await relay(twilio_ws, openai_ws)
 
