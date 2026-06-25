@@ -130,7 +130,11 @@ async def _fetch_from_function(pkup_nbr: int) -> dict:
     if resp.status_code != 200:
         logger.error("TMS function returned %d: %s", resp.status_code, resp.text)
         return {"error": "tms_error", "pkup_nbr": pkup_nbr}
-    return _postprocess(resp.json())
+    try:
+        return _postprocess(resp.json())
+    except (ValueError, KeyError) as exc:
+        logger.error("TMS function returned unparseable response: %s", exc)
+        return {"error": "tms_error", "pkup_nbr": pkup_nbr}
 
 
 async def lookup_pickup(pkup_nbr: int) -> dict:

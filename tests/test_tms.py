@@ -147,3 +147,21 @@ class TestHTTPMode:
         with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
             result = await lookup_pickup(5001)
         assert result == {"error": "tms_error", "pkup_nbr": 5001}
+
+    async def test_invalid_json_returns_tms_error(self):
+        response = httpx.Response(200, text="<html>not json</html>")
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.return_value = response
+        with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
+            result = await lookup_pickup(5001)
+        assert result == {"error": "tms_error", "pkup_nbr": 5001}
+
+    async def test_missing_fields_returns_tms_error(self):
+        response = httpx.Response(200, json={"unexpected": "schema"})
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.return_value = response
+        with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
+            result = await lookup_pickup(5001)
+        assert result == {"error": "tms_error", "pkup_nbr": 5001}
