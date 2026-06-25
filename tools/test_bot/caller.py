@@ -102,7 +102,7 @@ async def connect_quinn_session(prompt: str) -> ClientConnection:
             "audio": {
                 "input": {
                     "format": {"type": "audio/pcmu"},
-                    "transcription": {"model": "whisper-1"},
+                    "transcription": {"model": app_settings.whisper_model},
                 },
                 "output": {
                     "format": {"type": "audio/pcmu"},

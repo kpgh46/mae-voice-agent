@@ -49,7 +49,7 @@ async def connect_session() -> ClientConnection:
                 "input": {
                     "format": {"type": "audio/pcmu"},
                     "turn_detection": {"type": "semantic_vad", "eagerness": "high"},
-                    "transcription": {"model": "whisper-1"},
+                    "transcription": {"model": settings.whisper_model},
                 },
                 "output": {
                     "format": {"type": "audio/pcmu"},

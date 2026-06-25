@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     openai_api_key: str
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-realtime-1.5"
+    whisper_model: str = "whisper-1"
 
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""

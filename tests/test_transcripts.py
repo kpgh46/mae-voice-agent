@@ -76,6 +76,7 @@ def test_add_event_each_has_timestamp():
 
 def test_save_creates_file(tmp_path, monkeypatch):
     # TranscriptCollector writes to a relative path; chdir prevents polluting the project tree.
+    monkeypatch.setattr(settings, "transcript_backend", "local")
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
     collector.save("call-abc123")
@@ -86,7 +87,8 @@ def test_save_creates_file(tmp_path, monkeypatch):
 
 
 def test_save_file_has_correct_structure(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)  # same reason as test_save_creates_file
+    monkeypatch.setattr(settings, "transcript_backend", "local")
+    monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
     collector.add_event(_sloane_transcript_event("Sloane speaking."))
     collector.save("call-xyz")
@@ -104,6 +106,7 @@ def test_save_file_has_correct_structure(tmp_path, monkeypatch):
 
 
 def test_save_empty_collector(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "transcript_backend", "local")
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
     collector.save("call-empty")
@@ -114,6 +117,7 @@ def test_save_empty_collector(tmp_path, monkeypatch):
 
 
 def test_save_multiple_events_in_order(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "transcript_backend", "local")
     monkeypatch.chdir(tmp_path)
     collector = TranscriptCollector()
     collector.add_event(_quinn_transcript_event("hello quinn"))
@@ -129,7 +133,8 @@ def test_save_multiple_events_in_order(tmp_path, monkeypatch):
     assert data["events"][2]["type"] == "response.function_call_arguments.done"
 
 
-def test_save_failure_is_non_fatal(tmp_path, caplog):
+def test_save_failure_is_non_fatal(tmp_path, caplog, monkeypatch):
+    monkeypatch.setattr(settings, "transcript_backend", "local")
     # Place a file at the transcript_dir path so mkdir raises — simulates a
     # permission error or read-only filesystem inside a container.
     bad_dir = tmp_path / "transcripts"

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- `whisper-1` transcription model name is now configurable via `WHISPER_MODEL` env var (default: `whisper-1`). Added `whisper_model` to `app/config.py` and `WHISPER_MODEL` to `.env.example`. Updated `app/services/openai_rt.py` and `tools/test_bot/caller.py` to read from config instead of hardcoding. Required for Azure AI Foundry where the Whisper deployment name differs from the OpenAI model ID.
+
 ### Added
 - Azure Blob Storage backend for transcript archiving. Set `TRANSCRIPT_BACKEND=blob` to write transcripts to Azure Blob Storage using `DefaultAzureCredential` (Managed Identity). Blob path mirrors local structure: `{date}/{call_id}.json` within the configured container. Local filesystem remains the default (`TRANSCRIPT_BACKEND=local`).
 - `TRANSCRIPT_BACKEND`, `TRANSCRIPT_BLOB_ACCOUNT`, `TRANSCRIPT_BLOB_CONTAINER` config vars in `app/config.py` and `.env.example`.
