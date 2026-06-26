@@ -1,58 +1,48 @@
 # Sloane Voice Agent
 
-Inbound voice agent that answers calls from Quinn (CH Robinson's bot) and provides pickup status updates via Twilio and OpenAI Realtime.
+Inbound voice agent for PITT OHIO. Sloane answers calls from **Quinn** (CH Robinson's automated bot), looks up freight pickup status, and reports one of three outcomes — scheduled today, rolled/rescheduled, or no freight — following a fixed script. Built on Twilio (telephony) and the OpenAI Realtime API (speech-to-speech).
+
+> **Deploying to production?** See [`Handoff.md`](./Handoff.md) for the full architecture, Azure resources, environment variables, security model, and the Azure AI Foundry adaptation notes. This README is a quick orientation for working on the code locally.
 
 ## How it works
 
 ### Call flow
 
-1. Quinn dials the Twilio number
-2. Twilio hits your server at `/twilio/incoming`
-3. Your server tells Twilio to open an audio stream to `/ws/twilio`
-4. Your server opens a WebSocket to OpenAI Realtime and configures the session
-5. `relay.py` bridges audio bidirectionally between Twilio and OpenAI for the duration of the call
-6. When Quinn provides a pickup number, OpenAI fires a tool call — relay intercepts it, queries the TMS database, and feeds the result back to OpenAI
-7. Sloane responds based on the data
-8. Call ends, transcript is saved
+1. Quinn dials the Twilio number.
+2. Twilio hits `POST /twilio/incoming`; the app returns TwiML telling Twilio to open an audio stream to `/ws/twilio`.
+3. The app opens a WebSocket to the OpenAI Realtime API and configures the session.
+4. `relay.py` bridges audio bidirectionally between Twilio and OpenAI for the duration of the call.
+5. When Quinn provides a pickup number, OpenAI fires a tool call. The relay intercepts it and calls `tms.py`, which fetches the pickup data (see below).
+6. Sloane reports the status; if she can't resolve the call, she transfers to a live agent.
+7. The call ends and a transcript is saved (local file in dev, Azure Blob Storage in production).
+
+### Data lookups (the second repo)
+
+Sloane does **not** query the database directly. When she needs pickup data, `tms.py` makes an HTTP call to a separate **Azure Function** (`sloane-tms-function`), which holds the database connection and returns raw rows. `tms.py` then computes the status branch and expands state abbreviations. This keeps the internet-facing app away from direct database access — see the handoff guide for the security rationale. A `USE_MOCK_TMS=true` flag lets you run without the function, using built-in mock data.
 
 ### File by file
 
-**`app/config.py`**
-Declares every external dependency the app needs — OpenAI credentials, Twilio credentials, database connection string, Azure Storage connection string. Uses Pydantic Settings, which automatically reads values from the `.env` file at startup. The `settings` object created at the bottom is a singleton imported by the rest of the app.
-
-**`app/main.py`**
-The entry point. Creates the FastAPI app, registers the Twilio router, and sets up logging. Intentionally thin — its only job is wiring.
-
-**`app/api/twilio.py`**
-Defines two endpoints:
-
-- `POST /twilio/incoming` — the initial webhook Twilio hits when a call comes in. Returns TwiML telling Twilio to open an audio stream to `/ws/twilio`. Quick handshake, exits immediately.
-- `WebSocket /ws/twilio` — the persistent connection that lives for the entire call. Opens a connection to OpenAI, then calls `relay()` with both WebSocket connections. Saves the transcript when the call ends regardless of how it ends.
-
-**`app/services/relay.py`**
-The heart of the app. Every audio packet flows through this file. Runs two async loops simultaneously — one forwarding Quinn's audio to OpenAI, one forwarding Sloane's audio back to Twilio. Also intercepts OpenAI tool call events, queries the TMS database, and feeds results back to OpenAI. If either side disconnects, the other loop is cancelled and everything closes cleanly.
-
-**`app/services/openai_rt.py`**
-Opens the WebSocket connection to OpenAI Realtime and configures the session. Sends the system prompt, audio format settings, voice selection, and tool definitions once at session start. Triggers Sloane's opening greeting immediately after setup.
-
-**`app/services/tms.py`**
-Provides `lookup_pickup(pkup_nbr)` — the only database function relay ever calls. In production this queries PITT OHIO's TMS SQL Server. Currently returns hardcoded mock data covering different scenarios (scheduled today, scheduled tomorrow, completed).
-
-**`app/prompts/system.py`**
-Sloane's instructions. Defines the full conversation script — greeting, how to ask for the pickup number, how to confirm the shipper, how to interpret tool results, how to close the call. All branching logic lives here in plain English. OpenAI executes it.
-
-**`app/prompts/tools.py`**
-Defines the `lookup_pickup` tool schema sent to OpenAI during session setup. This is how OpenAI knows it can request a database lookup mid-conversation.
+| File | Role |
+|------|------|
+| `app/main.py` | Entry point. Creates the FastAPI app, registers routes, sets up logging. Intentionally thin. |
+| `app/config.py` | Pydantic Settings — reads all configuration from environment / `.env` at startup. The `settings` singleton is imported across the app. |
+| `app/api/twilio.py` | The `POST /twilio/incoming` webhook (returns TwiML) and the `/ws/twilio` WebSocket (lives for the whole call). Validates the Twilio signature; saves the transcript on call end. |
+| `app/services/relay.py` | The heart of the app. Two async loops bridge audio in both directions and intercept OpenAI tool calls. Cleans up both connections when either side drops. |
+| `app/services/openai_rt.py` | Opens and configures the OpenAI Realtime WebSocket — system prompt, audio format, voice, tools — and triggers Sloane's opening greeting. |
+| `app/services/tms.py` | `lookup_pickup(pkup_nbr)` — calls the Azure Function (or returns mock data when `USE_MOCK_TMS=true`), then computes the status branch and expands state names. |
+| `app/services/transcripts.py` | Collects conversation events and writes the transcript (local filesystem or Azure Blob Storage, by config). |
+| `app/prompts/system.py` | Sloane's full conversation script and branching logic, in plain English. |
+| `app/prompts/tools.py` | The `lookup_pickup` and `transfer_to_agent` tool schemas sent to OpenAI at session start. |
 
 ### Key concepts
 
-**Why the app is in the audio path:** Twilio and OpenAI use different audio formats. Something has to sit in the middle and convert. That also happens to be the right place to intercept tool calls.
+**Why the app is in the audio path.** Twilio and OpenAI use different audio formats, so something has to sit in the middle and convert. That's also the right place to intercept tool calls.
 
-**Why async matters:** Audio is streaming continuously while database queries are running and both WebSocket connections are being managed simultaneously. Async Python lets all of this happen concurrently without blocking.
+**Why async matters.** Audio streams continuously while database lookups run and two WebSocket connections are managed at once. Async Python lets all of this happen concurrently without blocking.
 
-**Uvicorn vs FastAPI:** Uvicorn is the web server process — it handles networking and listens on port 8000. FastAPI is the framework — it routes incoming connections to the right functions.
+**Uvicorn vs FastAPI.** Uvicorn is the web server process — it handles networking and listens on port 8000. FastAPI is the framework — it routes incoming connections to the right functions.
 
-**The session context:** OpenAI Realtime maintains conversation history for the duration of the WebSocket session. The system prompt and tool definitions are sent once at session start and persist for the entire call. Each new call gets a fresh session.
+**Session context.** The OpenAI Realtime session holds conversation history for the life of the WebSocket. The system prompt and tool definitions are sent once at session start and persist for the whole call. Each call gets a fresh session.
 
 ## Setup
 
@@ -60,15 +50,23 @@ Defines the `lookup_pickup` tool schema sent to OpenAI during session setup. Thi
 pip install -r requirements.txt
 pip install -r requirements-dev.txt
 cp .env.example .env   # fill in credentials
-
 ```
 
-## Run
+## Run locally
+
+You need the app reachable from the internet so Twilio can stream audio to it.
 
 ```bash
+# terminal 1 — the app
 uvicorn app.main:app --reload
-mae-voice-agent % cloudflared tunnel --url http://localhost:8000
+
+# terminal 2 — a public tunnel to localhost:8000
+cloudflared tunnel --url http://localhost:8000
 ```
+
+Point your Twilio number's "A call comes in" webhook at `<tunnel-url>/twilio/incoming`, then call the number. Set `VALIDATE_TWILIO_SIGNATURE=false` while using a tunnel.
+
+To exercise the real data path instead of mock data, also run the Azure Function locally against a SQL Server container (see the `sloane-tms-function` repo) and set `USE_MOCK_TMS=false`.
 
 ## Test
 
@@ -76,9 +74,6 @@ mae-voice-agent % cloudflared tunnel --url http://localhost:8000
 pytest
 ```
 
-##
+Unit tests mock all external services — no API keys or network required.
 
-Setup Note 5/11: set env variables.
-Run cloudflared tunnel --url http://localhost:8000 from project root in terminal
-uvicorn app.main:app --reload from project root
-call 19015894446 from cell phone.
+For end-to-end regression testing, the `tools/test_bot/` tool simulates Quinn calling Sloane, and `tools/eval/` scores the resulting transcripts. See the handoff guide for usage.
