@@ -12,8 +12,9 @@ def _fmt(d: date) -> str:
     return d.strftime("%Y-%m-%dT00:00:00.000")
 
 
-# In production, lookup_pickup queries PITT OHIO's TMS SQL Server via pyodbc/pymssql.
-# This function stands in for that query during local development.
+# When USE_MOCK_TMS is false, lookup_pickup calls the Azure Function gateway
+# (see _fetch_from_function), which queries the TMS. This mock stands in for
+# that during local development.
 def _mock_pickups() -> dict:
     today = date.today()
     tomorrow = today + timedelta(days=1)
