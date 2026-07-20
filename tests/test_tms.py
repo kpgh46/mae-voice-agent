@@ -1,4 +1,4 @@
-# All pickup numbers (1001–1004) are mock fixture IDs defined in tms.py's _mock_pickups().
+# All pickup numbers (1001–1007) are mock fixture IDs defined in tms.py's _mock_pickups().
 from datetime import date, timedelta
 from unittest.mock import AsyncMock, patch
 
@@ -21,9 +21,9 @@ def _fmt(d: date) -> str:
 # ── Mock-mode tests (USE_MOCK_TMS=true, the default) ──
 
 
-async def test_mock_scheduled_today():
+async def test_mock_pending_today():
     result = await lookup_pickup(1001)
-    assert result["branch"] == "SCHEDULED"
+    assert result["branch"] == "PENDING"
     assert result["pkup_status"] == "CURRENT"
     assert result["pkup_ready_dte"] == _fmt(today)
     assert result["ship_name"] == "KEYSTONE MANUFACTURING"
@@ -33,16 +33,16 @@ async def test_mock_scheduled_today():
     assert result["pkup_close_tim"] == "15:30"
 
 
-async def test_mock_rolled():
+async def test_mock_pending_future_date():
     result = await lookup_pickup(1002)
-    assert result["branch"] == "ROLLED"
+    assert result["branch"] == "PENDING"
     assert result["pkup_status"] == "CURRENT"
     assert result["pkup_ready_dte"] == _fmt(tomorrow)
     assert result["pkup_ready_tim"] == "13:00"
     assert result["pkup_close_tim"] == "16:00"
 
 
-async def test_mock_no_freight_with_signature():
+async def test_mock_no_freight_code_89_with_signature():
     result = await lookup_pickup(1003)
     assert result["branch"] == "NO_FREIGHT"
     assert result["pkup_status"] == "COMPLETE"
@@ -52,12 +52,34 @@ async def test_mock_no_freight_with_signature():
     assert result["signature"] == "J. ROBERTS"
 
 
-async def test_mock_no_freight_without_signature():
+async def test_mock_no_freight_code_56_without_signature():
     result = await lookup_pickup(1004)
     assert result["branch"] == "NO_FREIGHT"
     assert result["pkup_status"] == "COMPLETE"
-    assert result["PUSeqStatus"] == 89
+    assert result["PUSeqStatus"] == 56
     assert result["signature"] is None
+
+
+async def test_mock_transfer_code_2():
+    result = await lookup_pickup(1005)
+    assert result["branch"] == "TRANSFER"
+    assert result["pkup_status"] == "COMPLETE"
+    assert result["PUSeqStatus"] == 2
+
+
+async def test_mock_transfer_code_53():
+    result = await lookup_pickup(1006)
+    assert result["branch"] == "TRANSFER"
+    assert result["pkup_status"] == "COMPLETE"
+    assert result["PUSeqStatus"] == 53
+
+
+async def test_mock_ambiguous_pkupship_count_wins_over_no_freight_code():
+    # 1007 has PUSeqStatus=89 (would be NO_FREIGHT) AND pkupship_count=2 —
+    # the ambiguity check must win; the record must not be branched at all.
+    result = await lookup_pickup(1007)
+    assert result == {"error": "tms_error", "pkup_nbr": 1007}
+    assert "branch" not in result
 
 
 async def test_mock_not_found():
@@ -82,6 +104,7 @@ RAW_FUNCTION_RESPONSE = {
     "ship_state": "OH",
     "PUSeqStatus": None,
     "signature": None,
+    "pkupship_count": 1,
 }
 
 
@@ -111,8 +134,19 @@ class TestHTTPMode:
                 timeout=10,
             )
         assert result["ship_state"] == "Ohio"
-        assert result["branch"] == "SCHEDULED"
+        assert result["branch"] == "PENDING"
         assert result["ship_name"] == "ACME CORP"
+
+    async def test_ambiguous_pkupship_count_returns_tms_error(self):
+        response = httpx.Response(
+            200, json={**RAW_FUNCTION_RESPONSE, "pkupship_count": 2}
+        )
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.get.return_value = response
+        with patch("app.services.tms.httpx.AsyncClient", return_value=mock_client):
+            result = await lookup_pickup(5001)
+        assert result == {"error": "tms_error", "pkup_nbr": 5001}
 
     async def test_not_found_404(self):
         response = httpx.Response(404)

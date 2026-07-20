@@ -5,7 +5,7 @@ TOOLS = [
         "description": (
             "Look up a pickup number in the PITT OHIO TMS. Returns shipper name, city, state, "
             "pickup status, ready date/time, close time, completion details, and a `branch` field "
-            "indicating which script to follow: SCHEDULED, ROLLED, or NO_FREIGHT."
+            "indicating which script to follow: PENDING, NO_FREIGHT, or TRANSFER."
         ),
         "parameters": {
             "type": "object",

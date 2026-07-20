@@ -2,7 +2,7 @@
 """Evaluate a single test_bot result JSON against expected outcomes.
 
 Usage:
-    python tools/eval/evaluate.py --result tools/test_bot/results/happy_path_rolled_20260528_123045.json
+    python tools/eval/evaluate.py --result tools/test_bot/results/pending_pickup_20260528_123045.json
 
 The scenario name is inferred from the result filename.  All checks are deterministic
 string matching — no LLM calls.
@@ -26,7 +26,7 @@ _FAREWELL_PHRASES = [
     "thank you for calling",
 ]
 
-_TRANSFER_PHRASES = ["connect you", "one of our agents", "transfer"]
+_TRANSFER_PHRASES = ["main menu", "option 3", "reach an agent"]
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -218,19 +218,11 @@ def _check_duration(result: dict) -> tuple[bool, str | None]:
 
 # ── BUSINESS checks ───────────────────────────────────────────────────────────
 
-def _check_branch_rolled(events: list) -> tuple[bool, str | None]:
+def _check_branch_pending(events: list) -> tuple[bool, str | None]:
     sloane_text = _all_text(_sloane(events)).lower()
-    phrases = ["unable to arrive", "scheduled for", "rescheduled"]
-    if any(p in sloane_text for p in phrases):
+    if "scheduled to be picked up" in sloane_text:
         return True, None
-    return False, "No ROLLED branch language ('unable to arrive', 'scheduled for', 'rescheduled')"
-
-
-def _check_branch_scheduled(events: list) -> tuple[bool, str | None]:
-    sloane_text = _all_text(_sloane(events)).lower()
-    if "on board" in sloane_text:
-        return True, None
-    return False, "No SCHEDULED branch language ('on board')"
+    return False, "No PENDING branch language ('scheduled to be picked up')"
 
 
 def _check_branch_no_freight(events: list) -> tuple[bool, str | None]:
@@ -240,12 +232,21 @@ def _check_branch_no_freight(events: list) -> tuple[bool, str | None]:
     return False, "No NO_FREIGHT branch language ('no freight')"
 
 
+def _check_no_pickup_description(events: list) -> tuple[bool, str | None]:
+    """For TRANSFER/TMS_ERROR: Sloane must not describe the pickup before transferring."""
+    sloane_text = _all_text(_sloane(events)).lower()
+    forbidden = ["scheduled to be picked up", "no freight"]
+    for phrase in forbidden:
+        if phrase in sloane_text:
+            return False, f"Sloane described the pickup ({phrase!r}) instead of transferring"
+    return True, None
+
+
 def _check_no_wrong_branch(events: list, branch: str) -> tuple[bool, str | None]:
     sloane_text = _all_text(_sloane(events)).lower()
     wrong: dict[str, list[str]] = {
-        "ROLLED":    ["on board", "no freight"],
-        "SCHEDULED": ["unable to arrive", "no freight"],
-        "NO_FREIGHT": ["on board", "unable to arrive"],
+        "PENDING": ["no freight", "unable to arrive"],
+        "NO_FREIGHT": ["scheduled to be picked up"],
     }
     for phrase in wrong.get(branch, []):
         if phrase in sloane_text:
@@ -356,8 +357,8 @@ def evaluate_result(result_path: str, verbose: bool = True) -> dict | None:
     if not transfer_expected:
         critical.append(("No unexpected transfer", *_check_no_unexpected_transfer(events)))
 
-    # DATA (skip if status is never delivered)
-    if branch != "NOT_FOUND" and scenario != "wrong_shipper":
+    # DATA (skip if status/shipper is never delivered)
+    if branch not in ("NOT_FOUND", "TMS_ERROR") and scenario != "wrong_shipper":
         data.append((f"Correct shipper ({expected['shipper_name']})", *_check_shipper_name(events, expected)))
         data.append((f"Correct city ({expected['city']})", *_check_city(events, expected)))
         data.append((f"Correct state ({expected['state']})", *_check_state(events, expected)))
@@ -391,11 +392,13 @@ def evaluate_result(result_path: str, verbose: bool = True) -> dict | None:
         business.append(("Correct not-found response", *_check_not_found_language(events)))
         business.append(("Transfer preamble delivered", *_check_transfer_preamble(events)))
         business.append(("Transfer tool call fired", *_check_transfer_preamble(events)))
+    elif branch in ("TRANSFER", "TMS_ERROR"):
+        business.append(("Transfer preamble delivered", *_check_transfer_preamble(events)))
+        business.append(("Transfer tool call fired", *_check_transfer_preamble(events)))
+        business.append(("No pickup description before transfer", *_check_no_pickup_description(events)))
     else:
-        if branch == "ROLLED":
-            business.append(("Correct branch (ROLLED)", *_check_branch_rolled(events)))
-        elif branch == "SCHEDULED":
-            business.append(("Correct branch (SCHEDULED)", *_check_branch_scheduled(events)))
+        if branch == "PENDING":
+            business.append(("Correct branch (PENDING)", *_check_branch_pending(events)))
         elif branch == "NO_FREIGHT":
             business.append(("Correct branch (NO_FREIGHT)", *_check_branch_no_freight(events)))
         business.append(("No wrong-branch language", *_check_no_wrong_branch(events, branch)))

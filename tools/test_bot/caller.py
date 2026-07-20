@@ -2,7 +2,7 @@
 """Quinn test bot — places an outbound call to Sloane and follows a scenario script.
 
 Usage (from project root):
-    python tools/test_bot/caller.py --scenario happy_path_rolled
+    python tools/test_bot/caller.py --scenario pending_pickup
 
 Requires TEST_BOT_TWILIO_NUMBER and TEST_BOT_HOST in .env (or env vars).
 TEST_BOT_HOST must be publicly reachable by Twilio. For local dev:
@@ -340,7 +340,7 @@ async def run(scenario: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Quinn test bot — simulates Quinn calling Sloane")
-    parser.add_argument("--scenario", required=True, help="Scenario name (e.g. happy_path_rolled)")
+    parser.add_argument("--scenario", required=True, help="Scenario name (e.g. pending_pickup)")
     args = parser.parse_args()
     asyncio.run(run(args.scenario))
 

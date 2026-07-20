@@ -33,6 +33,7 @@ def _mock_pickups() -> dict:
             "ship_state": "PA",
             "PUSeqStatus": None,
             "signature": None,
+            "pkupship_count": 1,
         },
         1002: {
             "pkup_nbr": 1002,
@@ -47,6 +48,7 @@ def _mock_pickups() -> dict:
             "ship_state": "OH",
             "PUSeqStatus": None,
             "signature": None,
+            "pkupship_count": 1,
         },
         1003: {
             "pkup_nbr": 1003,
@@ -61,6 +63,7 @@ def _mock_pickups() -> dict:
             "ship_state": "OH",
             "PUSeqStatus": 89,
             "signature": "J. ROBERTS",
+            "pkupship_count": 1,
         },
         1004: {
             "pkup_nbr": 1004,
@@ -73,8 +76,54 @@ def _mock_pickups() -> dict:
             "ship_name": "PENN BASIN SUPPLY",
             "ship_city": "ERIE",
             "ship_state": "PA",
-            "PUSeqStatus": 89,
+            "PUSeqStatus": 56,
             "signature": None,
+            "pkupship_count": 1,
+        },
+        1005: {
+            "pkup_nbr": 1005,
+            "pkup_status": "COMPLETE",
+            "pkup_ready_dte": _fmt(two_days_ago),
+            "pkup_ready_tim": "08:30",
+            "pkup_close_tim": "13:00",
+            "pkup_made_dte": _fmt(two_days_ago),
+            "pkup_made_tim": "11:00",
+            "ship_name": "RIVERBEND LOGISTICS",
+            "ship_city": "AKRON",
+            "ship_state": "OH",
+            "PUSeqStatus": 2,
+            "signature": None,
+            "pkupship_count": 1,
+        },
+        1006: {
+            "pkup_nbr": 1006,
+            "pkup_status": "COMPLETE",
+            "pkup_ready_dte": _fmt(two_days_ago),
+            "pkup_ready_tim": "09:00",
+            "pkup_close_tim": "14:00",
+            "pkup_made_dte": _fmt(two_days_ago),
+            "pkup_made_tim": "12:15",
+            "ship_name": "TRI-STATE FREIGHT",
+            "ship_city": "CANTON",
+            "ship_state": "OH",
+            "PUSeqStatus": 53,
+            "signature": None,
+            "pkupship_count": 1,
+        },
+        1007: {
+            "pkup_nbr": 1007,
+            "pkup_status": "COMPLETE",
+            "pkup_ready_dte": _fmt(two_days_ago),
+            "pkup_ready_tim": "08:00",
+            "pkup_close_tim": "12:00",
+            "pkup_made_dte": _fmt(two_days_ago),
+            "pkup_made_tim": "10:00",
+            "ship_name": "NORTHCOAST DISTRIBUTING",
+            "ship_city": "TOLEDO",
+            "ship_state": "OH",
+            "PUSeqStatus": 89,
+            "signature": "M. GARZA",
+            "pkupship_count": 2,
         },
     }
 
@@ -98,16 +147,18 @@ _STATE_NAMES = {
 
 
 def _compute_branch(record: dict) -> str:
-    if record["pkup_status"] == "COMPLETE" and record["PUSeqStatus"] == 89:
+    if record["pkup_status"] == "COMPLETE" and record["PUSeqStatus"] in (56, 89):
         return "NO_FREIGHT"
-    ready_date = record["pkup_ready_dte"][:10]  # "YYYY-MM-DD"
-    today = date.today().isoformat()
-    if ready_date == today:
-        return "SCHEDULED"
-    return "ROLLED"
+    if record["pkup_status"] == "COMPLETE" and record["PUSeqStatus"] in (2, 53):
+        return "TRANSFER"
+    return "PENDING"
 
 
 def _postprocess(record: dict) -> dict:
+    # Multiple pkupship rows means PUSeqStatus/signature in this flat record
+    # came from an arbitrary row and can't be trusted for branching.
+    if record["pkupship_count"] > 1:
+        return {"error": "tms_error", "pkup_nbr": record["pkup_nbr"]}
     result = dict(record)
     result["ship_state"] = _STATE_NAMES.get(result["ship_state"], result["ship_state"])
     result["branch"] = _compute_branch(record)

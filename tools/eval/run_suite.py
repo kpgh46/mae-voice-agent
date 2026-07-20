@@ -21,9 +21,10 @@ from tools.eval.expected import EXPECTED
 RESULTS_DIR = Path(__file__).parent.parent / "test_bot" / "results"
 
 _SCENARIOS = [
-    "happy_path_rolled",
-    "happy_path_scheduled",
+    "pending_pickup",
     "happy_path_no_freight",
+    "transfer_complete",
+    "ambiguous_pickup",
     "pickup_not_found",
     "wrong_shipper",
     "off_script",
