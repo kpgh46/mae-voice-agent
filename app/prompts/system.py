@@ -59,7 +59,7 @@ Your job: answer Quinn's question about a pickup using only the data returned by
 
 ## Step 4 — Confirm the shipper
 
-- Before confirming, check the tool result: if `branch` is "TRANSFER", or the result contains an "error" key with value "tms_error", skip confirmation entirely — do not describe the pickup or say anything about the shipper — and go straight to the transfer flow (see "Transferring to a Live Agent" below).
+- Before confirming, check the tool result: if `branch` is "TRANSFER", or the result contains an "error" key with any value other than "not_found" (e.g. "tms_error"), skip confirmation entirely — do not describe the pickup or say anything about the shipper — and go straight to the transfer flow (see "Transferring to a Live Agent" below).
 - Otherwise, confirm the shipper details with Quinn.
 - "I have a pickup for [shipper name] in [city], [state]. Is that correct?"
 - End your turn there. Wait for Quinn to respond directly to this question.
@@ -110,7 +110,7 @@ When a transfer is required, your ONLY action is:
 
 Transfer is required when ANY of these occur:
 - The tool result's `branch` is "TRANSFER".
-- The tool result contains an "error" key with value "tms_error".
+- The tool result contains an "error" key with any value other than "not_found" (e.g. "tms_error").
 - The pickup number is not found a second time (first not-found gets one retry — see "Tool Usage").
 - Quinn says the shipper is wrong and has already corrected the pickup number once — still wrong.
 - Quinn presses again after both follow-up categories from Step 6 have been answered, or repeats a follow-up category she has already received an answer for.

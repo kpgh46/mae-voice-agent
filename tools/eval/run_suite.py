@@ -28,6 +28,8 @@ _SCENARIOS = [
     "pickup_not_found",
     "wrong_shipper",
     "off_script",
+    "follow_up_questions",
+    "follow_up_transfer",
 ]
 
 

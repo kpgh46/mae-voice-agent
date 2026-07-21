@@ -146,10 +146,18 @@ _STATE_NAMES = {
 }
 
 
+def _to_int(value: object, default: int = 0) -> int:
+    # The Azure Function's JSON serialization of SQL Server numeric columns
+    # isn't guaranteed to always be a JSON number rather than a numeric string;
+    # coerce so branch/ambiguity comparisons below don't silently mismatch.
+    return default if value is None else int(value)
+
+
 def _compute_branch(record: dict) -> str:
-    if record["pkup_status"] == "COMPLETE" and record["PUSeqStatus"] in (56, 89):
+    pu_seq_status = _to_int(record["PUSeqStatus"])
+    if record["pkup_status"] == "COMPLETE" and pu_seq_status in (56, 89):
         return "NO_FREIGHT"
-    if record["pkup_status"] == "COMPLETE" and record["PUSeqStatus"] in (2, 53):
+    if record["pkup_status"] == "COMPLETE" and pu_seq_status in (2, 53):
         return "TRANSFER"
     return "PENDING"
 
@@ -157,7 +165,7 @@ def _compute_branch(record: dict) -> str:
 def _postprocess(record: dict) -> dict:
     # Multiple pkupship rows means PUSeqStatus/signature in this flat record
     # came from an arbitrary row and can't be trusted for branching.
-    if record["pkupship_count"] > 1:
+    if _to_int(record.get("pkupship_count"), default=1) > 1:
         return {"error": "tms_error", "pkup_nbr": record["pkup_nbr"]}
     result = dict(record)
     result["ship_state"] = _STATE_NAMES.get(result["ship_state"], result["ship_state"])

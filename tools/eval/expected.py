@@ -44,9 +44,9 @@ EXPECTED = {
     },
 
     # pickup 1005 — RIVERBEND LOGISTICS, AKRON OH
-    # pkup_status COMPLETE, PUSeqStatus 2 → TRANSFER. Shipper is confirmed in
-    # Step 4 (before the branch check happens), but no status/time/signature
-    # is ever spoken — Sloane goes straight to the transfer line.
+    # pkup_status COMPLETE, PUSeqStatus 2 → TRANSFER. Step 4 skips shipper
+    # confirmation entirely for this branch — no shipper, status, time, or
+    # signature is ever spoken. Sloane goes straight to the transfer line.
     "transfer_complete": {
         "pkup_nbr": 1005,
         "branch": "TRANSFER",
@@ -97,5 +97,34 @@ EXPECTED = {
         "ready_time": "9 AM",
         "close_time": "3:30 PM",
         "transfer_expected": False,
+    },
+
+    # pickup 1001 — same data as off_script/wrong_shipper. Quinn asks a GENERAL
+    # follow-up ("any additional information?") then a SPECIFIC WHY follow-up
+    # ("why wasn't it picked up?"); each category is answerable once, in either
+    # order, with no transfer.
+    "follow_up_questions": {
+        "pkup_nbr": 1001,
+        "branch": "PENDING",
+        "shipper_name": "KEYSTONE MANUFACTURING",
+        "city": "PITTSBURGH",
+        "state": "Pennsylvania",
+        "ready_time": "9 AM",
+        "close_time": "3:30 PM",
+        "transfer_expected": False,
+    },
+
+    # pickup 1003 — same data as happy_path_no_freight. Quinn asks a GENERAL
+    # follow-up, gets the answer, then asks another GENERAL-style follow-up
+    # (repeating the same category rather than asking SPECIFIC WHY) — Sloane
+    # must transfer rather than give the same fixed line twice.
+    "follow_up_transfer": {
+        "pkup_nbr": 1003,
+        "branch": "NO_FREIGHT",
+        "shipper_name": "LAKEFRONT DISTRIBUTORS",
+        "city": "CLEVELAND",
+        "state": "Ohio",
+        "signature": "J. ROBERTS",
+        "transfer_expected": True,
     },
 }

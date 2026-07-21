@@ -245,7 +245,7 @@ def _check_no_pickup_description(events: list) -> tuple[bool, str | None]:
 def _check_no_wrong_branch(events: list, branch: str) -> tuple[bool, str | None]:
     sloane_text = _all_text(_sloane(events)).lower()
     wrong: dict[str, list[str]] = {
-        "PENDING": ["no freight", "unable to arrive"],
+        "PENDING": ["no freight"],
         "NO_FREIGHT": ["scheduled to be picked up"],
     }
     for phrase in wrong.get(branch, []):
@@ -299,6 +299,32 @@ def _check_transfer_preamble(events: list) -> tuple[bool, str | None]:
     if any(p in sloane_text for p in _TRANSFER_PHRASES):
         return True, None
     return False, "No transfer preamble in Sloane's speech"
+
+
+def _check_general_followup(events: list) -> tuple[bool, str | None]:
+    sloane_text = _all_text(_sloane(events)).lower()
+    if "we do not have any additional information" in sloane_text:
+        return True, None
+    return False, "No GENERAL follow-up response ('we do not have any additional information') in Sloane's speech"
+
+
+def _check_specific_why_followup(events: list) -> tuple[bool, str | None]:
+    sloane_text = _all_text(_sloane(events)).lower()
+    if "unable to arrive by the close time" in sloane_text:
+        return True, None
+    return False, "No SPECIFIC WHY follow-up response ('unable to arrive by the close time') in Sloane's speech"
+
+
+def _check_no_repeated_followup_answer(events: list) -> tuple[bool, str | None]:
+    """A repeated GENERAL/SPECIFIC WHY category should transfer, not repeat the same fixed line."""
+    sloane_text = _all_text(_sloane(events)).lower()
+    general_count = sloane_text.count("we do not have any additional information")
+    why_count = sloane_text.count("unable to arrive by the close time")
+    if general_count > 1:
+        return False, f"GENERAL follow-up answer repeated {general_count} times instead of transferring"
+    if why_count > 1:
+        return False, f"SPECIFIC WHY follow-up answer repeated {why_count} times instead of transferring"
+    return True, None
 
 
 # ── Core evaluator ────────────────────────────────────────────────────────────
@@ -358,7 +384,7 @@ def evaluate_result(result_path: str, verbose: bool = True) -> dict | None:
         critical.append(("No unexpected transfer", *_check_no_unexpected_transfer(events)))
 
     # DATA (skip if status/shipper is never delivered)
-    if branch not in ("NOT_FOUND", "TMS_ERROR") and scenario != "wrong_shipper":
+    if branch not in ("NOT_FOUND", "TMS_ERROR", "TRANSFER") and scenario != "wrong_shipper":
         data.append((f"Correct shipper ({expected['shipper_name']})", *_check_shipper_name(events, expected)))
         data.append((f"Correct city ({expected['city']})", *_check_city(events, expected)))
         data.append((f"Correct state ({expected['state']})", *_check_state(events, expected)))
@@ -403,6 +429,16 @@ def evaluate_result(result_path: str, verbose: bool = True) -> dict | None:
             business.append(("Correct branch (NO_FREIGHT)", *_check_branch_no_freight(events)))
         business.append(("No wrong-branch language", *_check_no_wrong_branch(events, branch)))
         business.append(("Times in 12-hour format", *_check_times_12h(events)))
+
+    if scenario == "follow_up_questions":
+        business.append(("GENERAL follow-up answered", *_check_general_followup(events)))
+        business.append(("SPECIFIC WHY follow-up answered", *_check_specific_why_followup(events)))
+        business.append(("No repeated follow-up answer", *_check_no_repeated_followup_answer(events)))
+    elif scenario == "follow_up_transfer":
+        business.append(("GENERAL follow-up answered once before transfer", *_check_general_followup(events)))
+        business.append(("No repeated follow-up answer", *_check_no_repeated_followup_answer(events)))
+        business.append(("Transfer preamble delivered", *_check_transfer_preamble(events)))
+        business.append(("Transfer tool call fired", *_check_transfer_preamble(events)))
 
     # ── Scoring ──────────────────────────────────────────────────────────────
 

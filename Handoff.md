@@ -245,7 +245,7 @@ Simulates Quinn placing a call to Sloane. It spins up a second OpenAI Realtime s
 python tools/test_bot/caller.py --scenario pending_pickup
 ```
 
-Seven scenarios exist in `tools/test_bot/scenarios/`: `pending_pickup`, `happy_path_no_freight`, `transfer_complete`, `ambiguous_pickup`, `pickup_not_found`, `wrong_shipper`, `off_script`. Results are saved as JSON in `tools/test_bot/results/`.
+Nine scenarios exist in `tools/test_bot/scenarios/`: `pending_pickup`, `happy_path_no_freight`, `transfer_complete`, `ambiguous_pickup`, `pickup_not_found`, `wrong_shipper`, `off_script`, `follow_up_questions`, `follow_up_transfer`. Results are saved as JSON in `tools/test_bot/results/`.
 
 ### Eval suite (`tools/eval/`)
 
