@@ -1,6 +1,6 @@
 # Sloane Voice Agent
 
-Inbound voice agent for PITT OHIO. Sloane answers calls from **Quinn** (CH Robinson's automated bot), looks up freight pickup status, and reports one of three outcomes — scheduled today, rolled/rescheduled, or no freight — following a fixed script. Built on Twilio (telephony) and the OpenAI Realtime API (speech-to-speech).
+Inbound voice agent for PITT OHIO. Sloane answers calls from **Quinn** (CH Robinson's automated bot), looks up freight pickup status, and reports one of three outcomes — pending, no freight, or a transfer to a live agent — following a fixed script. Built on Twilio (telephony) and the OpenAI Realtime API (speech-to-speech).
 
 > **Deploying to production?** See [`Handoff.md`](./Handoff.md) for the full architecture, Azure resources, environment variables, security model, and the Azure AI Foundry adaptation notes. This README is a quick orientation for working on the code locally.
 

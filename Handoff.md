@@ -4,7 +4,7 @@
 
 ## 1. Overview
 
-Sloane is an inbound voice agent for PITT OHIO. She answers calls from **Quinn**, an automated bot operated by CH Robinson that calls to check on freight pickup status. Quinn provides a pickup number; Sloane looks it up and reports one of three outcomes — **scheduled today**, **rolled/rescheduled**, or **no freight** — following a fixed script. It is a bot-to-bot conversation, so phrasing is predictable.
+Sloane is an inbound voice agent for PITT OHIO. She answers calls from **Quinn**, an automated bot operated by CH Robinson that calls to check on freight pickup status. Quinn provides a pickup number; Sloane looks it up and reports one of three outcomes — **pending**, **no freight**, or a **transfer** to a live agent — following a fixed script. It is a bot-to-bot conversation, so phrasing is predictable.
 
 The conversation is voice, in real time. Audio flows over the phone network through Twilio, into the application, and to OpenAI's Realtime API (Azure AI Foundry in production), which powers the speech-to-speech conversation. When Sloane needs pickup data, the application calls a separate Azure Function that queries the TMS database and returns the data.
 
@@ -19,7 +19,7 @@ If Sloane cannot resolve the caller's issue (pickup not found after retry, shipp
 1. Quinn calls a Twilio phone number.
 2. Twilio hits the application's webhook (`POST /twilio/incoming`) and is told (via TwiML) to stream the call audio over a WebSocket.
 3. The application (Sloane) holds two WebSocket connections per call: one to Twilio (`/ws/twilio`, the audio), one to the OpenAI Realtime model. It relays audio between them.
-4. When Sloane needs pickup data, the backend calls the **Azure Function** over HTTP, which queries the **TMS SQL Server** and returns raw data. The application computes the status branch (scheduled / rolled / no freight) and expands state abbreviations before handing the result to the model.
+4. When Sloane needs pickup data, the backend calls the **Azure Function** over HTTP, which queries the **TMS SQL Server** and returns raw data. The application computes the status branch (pending / no freight / transfer) and expands state abbreviations before handing the result to the model.
 5. If Sloane needs to transfer the call, she uses the Twilio REST API to update the call with a `<Dial>` TwiML, redirecting Quinn to a live agent queue.
 6. At the end of the call, a transcript is written to **Azure Blob Storage** (or local filesystem in dev).
 7. A `GET /health` endpoint returns `{"status": "ok"}` — use this for Container Apps health probes.
@@ -36,7 +36,7 @@ Unlike a browser-WebRTC design, the backend relays every audio packet (Twilio Me
 The app is external-facing (it takes calls from the internet). For security, it must **not** have direct SQL access to the TMS. Instead it calls an Azure Function that lives in the trusted network, holds the DB connection, and exposes only a single narrow operation (look up one pickup). If the app were compromised, an attacker gets a "look up one pickup" endpoint, not a database connection string. This was a hard requirement from the security side.
 
 **Business logic lives in the app, not the function.**
-The function returns raw database rows (state as a two-letter abbreviation, no computed status). The app's `tms.py` computes the branch (scheduled / rolled / no-freight) and expands the state name. The function stays deliberately dumb — minimal attack surface, easy to trust.
+The function returns raw database rows (state as a two-letter abbreviation, no computed status). The app's `tms.py` computes the branch (pending / no-freight / transfer) and expands the state name. The function stays deliberately dumb — minimal attack surface, easy to trust.
 
 **Audio gating in the relay.**
 While Sloane is speaking, Quinn's inbound audio is dropped to prevent overlapping speech from polluting Sloane's context. The relay tracks a `sloane_speaking` flag based on audio-delta and `response.done` events, and clears the input audio buffer after each Sloane response.
@@ -171,21 +171,22 @@ The OpenAI Realtime connection logic in `app/services/openai_rt.py` (and mirrore
 The function queries **two tables, joined on `pkup_nbr`**:
 
 - **`pkup`** — pickup header: `pkup_nbr`, `pkup_status`, `pkup_ready_dte`, `pkup_ready_tim`, `pkup_close_tim`, `pkup_made_dte`, `pkup_made_tim`, `ship_name`, `ship_city`, `ship_state`
-- **`pkupship`** — shipment detail: `PUSeqStatus`, `signature`
+- **`pkupship`** — shipment detail: `PUSeqStatus`, `signature`, and `pkupship_count` (the number of `pkupship` rows joined to this pickup)
 
 The query (parameterized by pickup number) is in `function_app.py` in the function repo.
 
-### Status logic (applied in `tms.py`, evaluated in this order)
+### Status logic (applied in `tms.py`, evaluated in this exact order — first match wins)
 
-1. `pkup_status = COMPLETE` **and** `PUSeqStatus = 89` → **NO FREIGHT** (uses `signature`; if null, Sloane says "we do not have this information noted")
-2. Ready date = today → **SCHEDULED**
-3. Ready date ≠ today (past or future) → **ROLLED**
+1. `pkupship_count > 1` → **ambiguous** — multiple shipment rows mean `PUSeqStatus`/`signature` in the flat record came from an arbitrary row and can't be trusted, so this is checked before any branch is computed. Routes to the `tms_error` path (same error value malformed data uses below), which triggers a transfer.
+2. `pkup_status = COMPLETE` **and** `PUSeqStatus` is 56 or 89 → **NO_FREIGHT** (uses `signature`; if null, Sloane says "we do not have additional information noted")
+3. `pkup_status = COMPLETE` **and** `PUSeqStatus` is 2 or 53 → **TRANSFER** (a picked-up or duplicate-order pickup CH Robinson is still chasing is a discrepancy for a human to trace — Sloane doesn't describe it, she transfers immediately)
+4. Anything else → **PENDING** (Sloane states the ready date/window plainly, without characterizing it as on-time or rescheduled)
 
-> **Note:** SCHEDULED and ROLLED do not check `pkup_status`. Anything that isn't `COMPLETE + 89` falls through to the date comparison. The order matters — NO FREIGHT must be checked first.
+> **Note:** the old SCHEDULED/ROLLED split (comparing ready date to today) has been removed — both are now just PENDING. Order matters: the ambiguity check runs first, then NO_FREIGHT, then TRANSFER; everything else falls through to PENDING by design.
 
 State abbreviations (e.g. "PA" → "Pennsylvania") are expanded by `tms.py` before handing data to the model, so Sloane speaks full state names.
 
-If the function returns malformed data (invalid JSON, an unexpected schema, or a missing field), `tms.py` routes it to the `tms_error` path rather than crashing — which triggers Sloane's transfer-to-agent flow. This guards against differences between the dev mock/seed data and the real TMS responses.
+If the function returns malformed data (invalid JSON, an unexpected schema, or a missing field), `tms.py` routes it to the same `tms_error` path rather than crashing — which triggers Sloane's transfer-to-agent flow. This guards against differences between the dev mock/seed data and the real TMS responses.
 
 A dev `schema.sql` exists in the function repo that creates these tables and seeds sample rows for local SQL Server. In production the function points at the real TMS — only the connection config changes; the query is the same.
 
@@ -195,12 +196,13 @@ A dev `schema.sql` exists in the function repo that creates these tables and see
 
 Sloane can transfer calls to a live agent when she cannot resolve the issue. Transfer conditions (defined in the system prompt):
 
-- Pickup not found after a second failed lookup
-- Quinn rejects the shipper name after Sloane has already re-confirmed once
-- The TMS lookup returns an error
-- Quinn presses for information beyond what the tool result contains, after Sloane has already deflected
+- The tool result's `branch` is "TRANSFER" (immediate — she skips shipper confirmation entirely for this branch, see §8)
+- The tool result contains an `error` of "tms_error" — TMS lookup error or ambiguous pickup data (immediate)
+- Pickup not found after a second failed lookup (one retry given first)
+- Quinn rejects the shipper name after Sloane has already re-confirmed once (one retry given first)
+- Quinn presses for a follow-up after both fixed follow-up answers (general / specific-why) have already been given, or repeats a category she's already gotten an answer for (immediate)
 
-When transferring, Sloane says _"Let me connect you with one of our agents who can help,"_ then the backend uses the Twilio REST API to update the live call with `<Dial>` TwiML pointing at `TRANSFER_PHONE_NUMBER`. There is a ~2.5-second pause before the transfer to let Sloane's audio finish playing out on Twilio's side.
+When transferring, Sloane says _"I'm going to route you to our main menu — please select Option 3 to reach an agent who can help,"_ then the backend uses the Twilio REST API to update the live call with `<Dial>` TwiML pointing at `TRANSFER_PHONE_NUMBER`. There is a ~2.5-second pause before the transfer to let Sloane's audio finish playing out on Twilio's side.
 
 ---
 
@@ -240,10 +242,10 @@ The repo includes two tools for regression testing.
 Simulates Quinn placing a call to Sloane. It spins up a second OpenAI Realtime session (acting as Quinn), places an outbound Twilio call to Sloane's number, and follows a scripted scenario. Requires a second Twilio number (`TEST_BOT_TWILIO_NUMBER`) and a public tunnel (`TEST_BOT_HOST`).
 
 ```bash
-python tools/test_bot/caller.py --scenario happy_path_rolled
+python tools/test_bot/caller.py --scenario pending_pickup
 ```
 
-Six scenarios exist: `happy_path_rolled`, `happy_path_scheduled`, `happy_path_no_freight`, `pickup_not_found`, `wrong_shipper`, `off_script`. Results are saved as JSON in `tools/test_bot/results/`.
+Seven scenarios exist in `tools/test_bot/scenarios/`: `pending_pickup`, `happy_path_no_freight`, `transfer_complete`, `ambiguous_pickup`, `pickup_not_found`, `wrong_shipper`, `off_script`. Results are saved as JSON in `tools/test_bot/results/`.
 
 ### Eval suite (`tools/eval/`)
 

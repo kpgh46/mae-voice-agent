@@ -59,7 +59,7 @@ docker run --env-file .env -p 8000:8000 mae-voice-agent
 4. `relay.py` bridges audio bidirectionally between the two WebSockets
 5. Quinn provides pickup number → OpenAI fires `lookup_pickup` tool_call
 6. Backend calls the Azure Function over HTTP → function queries TMS → returns raw data → `tms.py` computes branch + expands state → tool_result back to OpenAI
-7. Sloane responds per script (rolled/rescheduled, no freight, or scheduled today); transfers to a live agent if she can't resolve
+7. Sloane responds per script (pending, no freight, or transfer to a live agent if she can't resolve)
 8. Call ends → both WebSockets close → transcript archived (Blob Storage in prod)
 
 ## Environment Config
@@ -96,7 +96,7 @@ All config via env vars. See `.env.example` for the authoritative list. Never ha
 - **Cold start.** On scale-to-zero plans the first call after idle lags (~30–60s) or fails; retry. Set min replicas = 1 in prod to avoid it.
 - **The function reaches the TMS, not the app.** The TMS is on PITT OHIO's internal network. In dev, run the function against a local SQL container (or use `USE_MOCK_TMS=true`). In prod, the _function_ needs network access (private endpoint / VNet) — the app does not.
 - **Quinn always opens with the same greeting.** Sloane answers first (she picks up the call) and should not re-introduce herself after Quinn speaks.
-- **Status branch order matters.** In `tms.py`: COMPLETE + `PUSeqStatus = 89` → NO FREIGHT (checked first); else ready date = today → SCHEDULED; else → ROLLED. NO FREIGHT must be evaluated first.
+- **Status branch order matters.** In `tms.py`: `pkupship_count > 1` → ambiguous rows, returns `tms_error` before any branch is computed (checked first); else COMPLETE + `PUSeqStatus` 56 or 89 → NO_FREIGHT; else COMPLETE + `PUSeqStatus` 2 or 53 → TRANSFER; else → PENDING. The old SCHEDULED/ROLLED split (based on comparing ready date to today) was removed — both are now just PENDING, and Sloane states the date/window without characterizing it as on-time or rescheduled.
 - **Foundry session config (open).** The `session.update` in `openai_rt.py` uses a non-standard nested `audio` object (not the flat format in OpenAI docs); top-level `input_audio_transcription` and combined `output_modalities: ["audio", "text"]` were rejected by the current API. When migrating to Azure AI Foundry, re-validate the session config and the auth scheme (Bearer vs api-key vs Managed Identity) and URL construction in `_realtime_url()`. Also re-verify transcript event names (`response.output_audio_transcript.done`, `conversation.item.input_audio_transcription.completed`) via live logging — Foundry may emit different ones.
 - **No retry on OpenAI WebSocket drop (open).** If the Realtime WebSocket drops mid-call, the call just ends. A reconnect-and-resume strategy would improve reliability.
 - **App Insights alerting not wired up (open).** No custom telemetry is emitted. Add `azure-monitor-opentelemetry` and emit a custom event on call failure so failures surface without active log monitoring.
