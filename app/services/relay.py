@@ -15,6 +15,10 @@ from app.services.transcripts import TranscriptCollector
 
 logger = logging.getLogger(__name__)
 
+# Fallback cap on waiting for Twilio to confirm the transfer script finished playing,
+# in case the "mark" echo is ever lost (e.g. call already disconnecting).
+TRANSFER_MARK_TIMEOUT_SECONDS = 10.0
+
 
 async def _transfer_call(call_sid: str, to_number: str) -> None:
     client = TwilioClient(settings.twilio_account_sid, settings.twilio_auth_token)
@@ -31,6 +35,41 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
     # Tracks whether Sloane is actively outputting audio. While True, Quinn's inbound
     # audio is dropped to prevent overlapping speech from polluting Sloane's context.
     sloane_speaking = {"active": False}
+    # Set when Twilio echoes back the "mark" sent after the transfer script's audio,
+    # confirming Twilio has actually finished playing it (not just that we sent it).
+    transfer_audio_played = asyncio.Event()
+    # Counts "not_found" lookup results this call; a second one is a deterministic
+    # transfer condition per the script, independent of whether the model calls the tool.
+    not_found_count = {"n": 0}
+    # Set when the app (not the model) has determined a transfer is required and has
+    # requested a forced (tool_choice: none) response to speak the script. The response
+    # that contained the *lookup_pickup* tool call fires its own response.done right
+    # after this is set, before the forced response even starts — so we track the
+    # forced response's own id (from its response.created) and only transfer once
+    # *that specific* response completes, not just the next response.done we see.
+    forced_transfer = {"awaiting_created": False, "response_id": None}
+
+    async def _drain_transfer_audio_and_transfer() -> None:
+        logger.info("Transferring call sid=%s to %s", call_sid, settings.transfer_phone_number)
+        # Audio deltas for the transfer script are already queued at Twilio by the time
+        # this fires, but Twilio hasn't finished playing them yet. Send a mark after them
+        # and wait for Twilio to echo it back, confirming playback actually drained,
+        # instead of guessing a fixed delay.
+        if stream_sid:
+            await twilio_ws.send_text(json.dumps({
+                "event": "mark",
+                "streamSid": stream_sid,
+                "mark": {"name": "transfer"},
+            }))
+            try:
+                await asyncio.wait_for(transfer_audio_played.wait(), timeout=TRANSFER_MARK_TIMEOUT_SECONDS)
+            except asyncio.TimeoutError:
+                logger.warning("Timed out waiting for transfer audio to finish playing call_sid=%s", call_sid)
+        if call_sid and settings.transfer_phone_number:
+            try:
+                await _transfer_call(call_sid, settings.transfer_phone_number)
+            except Exception:
+                logger.exception("Transfer failed for call_sid=%s", call_sid)
 
     async def twilio_to_openai() -> None:
         nonlocal stream_sid, call_sid
@@ -53,6 +92,9 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                             "type": "input_audio_buffer.append",
                             "audio": msg["media"]["payload"],
                         }))
+                elif event == "mark":
+                    logger.info("Twilio playback mark received: %s", msg.get("mark", {}).get("name"))
+                    transfer_audio_played.set()
                 elif event == "stop":
                     logger.info("Twilio stream stopped after %d media packets", media_count)
                     return
@@ -110,19 +152,42 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                                 "output": json.dumps(result),
                             },
                         }))
-                        await openai_ws.send(json.dumps({"type": "response.create"}))
+                        # These conditions deterministically require a transfer; don't rely on
+                        # the model remembering to call transfer_to_agent. Force this response
+                        # to just speak the script (no tool call), then transfer ourselves once
+                        # it's done — see the response.done handling below.
+                        error = result.get("error")
+                        if error == "not_found":
+                            not_found_count["n"] += 1
+                        requires_transfer = (
+                            result.get("branch") == "TRANSFER"
+                            or (error is not None and error != "not_found")
+                            or (error == "not_found" and not_found_count["n"] >= 2)
+                        )
+                        if requires_transfer:
+                            forced_transfer["awaiting_created"] = True
+                            await openai_ws.send(json.dumps({
+                                "type": "response.create",
+                                "response": {"tool_choice": "none"},
+                            }))
+                        else:
+                            await openai_ws.send(json.dumps({"type": "response.create"}))
                     elif msg.get("name") == "transfer_to_agent":
-                        logger.info("Transferring call sid=%s to %s", call_sid, settings.transfer_phone_number)
-                        # Audio deltas are already queued at Twilio by the time the tool call fires,
-                        # but Twilio hasn't finished playing them yet. Wait for playback to drain.
-                        await asyncio.sleep(2.5)
-                        if call_sid and settings.transfer_phone_number:
-                            try:
-                                await _transfer_call(call_sid, settings.transfer_phone_number)
-                            except Exception:
-                                logger.exception("Transfer failed for call_sid=%s", call_sid)
+                        await _drain_transfer_audio_and_transfer()
                         await openai_ws.close()
                         return
+                elif msg_type == "response.created" and forced_transfer["awaiting_created"]:
+                    forced_transfer["awaiting_created"] = False
+                    forced_transfer["response_id"] = msg.get("response", {}).get("id")
+                elif (
+                    msg_type == "response.done"
+                    and forced_transfer["response_id"] is not None
+                    and msg.get("response", {}).get("id") == forced_transfer["response_id"]
+                ):
+                    forced_transfer["response_id"] = None
+                    await _drain_transfer_audio_and_transfer()
+                    await openai_ws.close()
+                    return
         except ConnectionClosed:
             pass
 
