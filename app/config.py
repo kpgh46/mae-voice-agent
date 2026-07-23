@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-realtime-1.5"
     whisper_model: str = "whisper-1"
+    # "openai" (default, direct API) or "foundry" (Azure AI Foundry). Foundry support is
+    # not implemented yet — see Handoff.md §6 for the auth/URL/session-config work needed
+    # before selecting it. This flag exists so that work has one clear place to start.
+    api_provider: str = "openai"
 
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""

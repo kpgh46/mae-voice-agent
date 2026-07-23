@@ -19,6 +19,17 @@ def _realtime_url() -> str:
 
 async def connect_session() -> ClientConnection:
     """Open a Realtime WebSocket, wait for session.created, send session config."""
+    if settings.api_provider == "foundry":
+        # Everything below this point (URL shape, auth header, and possibly the
+        # session.update payload) is written against OpenAI's direct API and has never
+        # been run against Foundry. See Handoff.md §6 for the specific gaps to close
+        # before this can work — do not attempt to just flip this flag without doing
+        # that work first.
+        raise NotImplementedError(
+            "API_PROVIDER=foundry is not implemented yet. See Handoff.md §6 "
+            "('Known production adaptations required') for what connect_session() and "
+            "_realtime_url() need before Foundry will work."
+        )
     url = _realtime_url()
     headers = {
         "Authorization": f"Bearer {settings.openai_api_key}",

@@ -150,6 +150,8 @@ The OpenAI Realtime connection logic in `app/services/openai_rt.py` (and mirrore
 
 > **Recommendation:** introduce a provider switch (e.g. `API_PROVIDER=foundry`) that selects the correct auth header, URL format, and session config, then verify against your Foundry deployment. This was intentionally left to you since it can only be validated in an environment with Foundry access.
 
+**The seam exists, the implementation doesn't.** `app/config.py` already has an `api_provider` setting (`API_PROVIDER` env var, default `"openai"`). Setting it to `"foundry"` currently just raises `NotImplementedError` at the top of `connect_session()` in `openai_rt.py`, pointing back here — this is deliberate: writing the actual Foundry auth/URL/session-config logic without a live deployment to test against would just be guessing, and guessed code that "looks done" is worse than an explicit gap. When you have Foundry access, replace that `raise` with the real implementation (auth header, `_realtime_url()`, and session config as needed per the 5 points above), verify live, and update this section.
+
 ---
 
 ## 7. Security notes
