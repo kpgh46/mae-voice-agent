@@ -32,7 +32,7 @@ async def incoming_call(request: Request):
 
     forwarded_proto = request.headers.get("x-forwarded-proto", request.url.scheme)
     scheme = "wss" if forwarded_proto == "https" else "ws"
-    host = request.headers.get("host", request.url.netloc)
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host", request.url.netloc)
     stream_url = f"{scheme}://{host}/ws/twilio"
     twiml = (
         '<?xml version="1.0" encoding="UTF-8"?>'

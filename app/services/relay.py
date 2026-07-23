@@ -67,7 +67,7 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
     sloane_speaking = {"active": False}
     # Set when Twilio echoes back the "mark" sent after the transfer or goodbye script's
     # audio, confirming Twilio has actually finished playing it (not just that we sent it).
-    transfer_audio_played = asyncio.Event()
+    call_ending_audio_played = asyncio.Event()
     # Guards against ending the call more than once (e.g. the transfer line and a later
     # transfer_to_agent tool call both firing, the timeout watchdog racing either, or the
     # goodbye and transfer lines somehow both matching).
@@ -89,7 +89,7 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                 "mark": {"name": "transfer"},
             }))
             try:
-                await asyncio.wait_for(transfer_audio_played.wait(), timeout=TRANSFER_MARK_TIMEOUT_SECONDS)
+                await asyncio.wait_for(call_ending_audio_played.wait(), timeout=TRANSFER_MARK_TIMEOUT_SECONDS)
             except asyncio.TimeoutError:
                 logger.warning("Timed out waiting for transfer audio to finish playing call_sid=%s", call_sid)
         if call_sid and settings.transfer_phone_number:
@@ -116,7 +116,7 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                 "mark": {"name": "goodbye"},
             }))
             try:
-                await asyncio.wait_for(transfer_audio_played.wait(), timeout=TRANSFER_MARK_TIMEOUT_SECONDS)
+                await asyncio.wait_for(call_ending_audio_played.wait(), timeout=TRANSFER_MARK_TIMEOUT_SECONDS)
             except asyncio.TimeoutError:
                 logger.warning("Timed out waiting for goodbye audio to finish playing call_sid=%s", call_sid)
         if call_sid:
@@ -152,7 +152,7 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                         }))
                 elif event == "mark":
                     logger.info("Twilio playback mark received: %s", msg.get("mark", {}).get("name"))
-                    transfer_audio_played.set()
+                    call_ending_audio_played.set()
                 elif event == "stop":
                     logger.info("Twilio stream stopped after %d media packets", media_count)
                     return

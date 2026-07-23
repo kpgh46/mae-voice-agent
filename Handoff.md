@@ -158,7 +158,7 @@ The OpenAI Realtime connection logic in `app/services/openai_rt.py` (and mirrore
 
 - **Twilio signature validation** is implemented and on by default (`VALIDATE_TWILIO_SIGNATURE=true`). It rejects any request to `/twilio/incoming` that isn't genuinely from Twilio, verified via the Twilio auth token. **The app fails fast at startup** if `VALIDATE_TWILIO_SIGNATURE=true` but no `TWILIO_AUTH_TOKEN` is set — this is intentional, to avoid a silent 403 on every call with no obvious cause.
 
-- **Host resolution asymmetry (worth hardening).** The signature-validation URL resolves the host from `x-forwarded-host` (falling back to `host`), while the `<Stream>` WebSocket URL resolves it from `host` only. This works in the tested Azure Container Apps setup — calls connect and audio flows both directions. However, under a reverse proxy that rewrites the `Host` header, the signature could validate while Twilio receives an unreachable stream URL. Applying the same `x-forwarded-host` fallback to the stream URL would remove the asymmetry and is recommended before deploying behind any proxy whose `Host`-rewriting behavior differs from Container Apps. If audio ever fails to flow after a successful webhook (200 on `/twilio/incoming` but no media), this is the first place to look.
+- **Host resolution (fixed).** Both the signature-validation URL and the `<Stream>` WebSocket URL resolve the host via `x-forwarded-host`, falling back to `host`. (Earlier versions resolved the stream URL from `host` only, which could diverge from the validated URL behind a proxy that rewrites `Host` — this asymmetry has been removed.)
 
 - **Managed Identity everywhere possible.** In dev, the container app's identity reads Key Vault and writes Blob Storage with no stored credentials. Replicate this: grant the production container app's identity the **Key Vault Secrets User** role on the vault and **Storage Blob Data Contributor** on the transcript storage account.
 
@@ -204,7 +204,7 @@ Sloane can transfer calls to a live agent when she cannot resolve the issue. Tra
 - Quinn rejects the shipper name after Sloane has already re-confirmed once (one retry given first)
 - Quinn presses for a follow-up after both fixed follow-up answers (general / specific-why) have already been given, or repeats a category she's already gotten an answer for (immediate)
 
-When transferring, Sloane says _"I'm going to route you to our main menu — please select Option 3 to reach an agent who can help,"_ then the backend uses the Twilio REST API to update the live call with `<Dial>` TwiML pointing at `TRANSFER_PHONE_NUMBER`. There is a ~2.5-second pause before the transfer to let Sloane's audio finish playing out on Twilio's side.
+When transferring, Sloane says _"I'm going to route you to our main menu — please select Option 3 to reach an agent who can help,"_ then the backend uses the Twilio REST API to update the live call with `<Dial>` TwiML pointing at `TRANSFER_PHONE_NUMBER`. Before that, the relay sends a Twilio `mark` after the transfer audio and waits for Twilio to echo it back, confirming the audio actually finished playing — not a fixed delay. If the echo never arrives (e.g. the call is already disconnecting), a `TRANSFER_MARK_TIMEOUT_SECONDS` (10s) cap in `relay.py` prevents waiting forever. The same mechanism ends a successful call: it hangs up via the same Twilio REST API (`<Hangup/>` TwiML) after Sloane's goodbye line, once its own mark is echoed back.
 
 ---
 
@@ -229,7 +229,7 @@ This is separate from the text transcripts, which are assembled from OpenAI Real
 
 - **Blob URL suffix.** The transcript code uses `.blob.core.windows.net` (Azure public cloud). If deploying to a sovereign cloud, this suffix differs.
 
-- **Turn-detection / transfer timing.** `semantic_vad` eagerness (`high`) and the ~2.5s pre-transfer pause are tuned values in code, not config. Adjust if call behavior needs it.
+- **Turn-detection / transfer timing.** `semantic_vad` eagerness (`high`) and `TRANSFER_MARK_TIMEOUT_SECONDS` (10s, the fallback cap on waiting for Twilio's playback-confirmation mark) are tuned values in code, not config. Adjust if call behavior needs it.
 
 - **Application Insights integration.** App Insights is listed as a resource but no custom telemetry is wired up in the app code. Container Apps will provide basic request/log telemetry. For deeper call-level metrics (failure rates, duration distributions), add `azure-monitor-opentelemetry` and emit custom events.
 

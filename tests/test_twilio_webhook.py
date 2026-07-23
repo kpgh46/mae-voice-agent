@@ -28,6 +28,16 @@ def test_incoming_call_stream_url_matches_request_host():
     assert "example.ngrok.io/ws/twilio" in response.text
 
 
+def test_incoming_call_stream_url_prefers_forwarded_host():
+    with _disable_validation():
+        response = client.post(
+            "/twilio/incoming",
+            headers={"host": "internal.local", "x-forwarded-host": "public.example.com"},
+        )
+    assert "public.example.com/ws/twilio" in response.text
+    assert "internal.local" not in response.text
+
+
 def test_ws_twilio_accepts_and_calls_relay():
     mock_openai_ws = MagicMock()
     relay_calls = []
