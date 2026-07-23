@@ -18,6 +18,10 @@ def _fmt(d: date) -> str:
     return d.strftime("%Y-%m-%dT00:00:00.000")
 
 
+def _humanized(d: date) -> str:
+    return d.strftime("%B %-d, %Y")
+
+
 # ── Mock-mode tests (USE_MOCK_TMS=true, the default) ──
 
 
@@ -25,7 +29,7 @@ async def test_mock_pending_today():
     result = await lookup_pickup(1001)
     assert result["branch"] == "PENDING"
     assert result["pkup_status"] == "CURRENT"
-    assert result["pkup_ready_dte"] == _fmt(today)
+    assert result["pkup_ready_dte"] == _humanized(today)
     assert result["ship_name"] == "KEYSTONE MANUFACTURING"
     assert result["ship_city"] == "PITTSBURGH"
     assert result["ship_state"] == "Pennsylvania"
@@ -37,7 +41,7 @@ async def test_mock_pending_future_date():
     result = await lookup_pickup(1002)
     assert result["branch"] == "PENDING"
     assert result["pkup_status"] == "CURRENT"
-    assert result["pkup_ready_dte"] == _fmt(tomorrow)
+    assert result["pkup_ready_dte"] == _humanized(tomorrow)
     assert result["pkup_ready_tim"] == "13:00"
     assert result["pkup_close_tim"] == "16:00"
 
@@ -47,7 +51,7 @@ async def test_mock_no_freight_code_89_with_signature():
     assert result["branch"] == "NO_FREIGHT"
     assert result["pkup_status"] == "COMPLETE"
     assert result["PUSeqStatus"] == 89
-    assert result["pkup_made_dte"] == _fmt(two_days_ago)
+    assert result["pkup_made_dte"] == _humanized(two_days_ago)
     assert result["pkup_made_tim"] == "10:30"
     assert result["signature"] == "J. ROBERTS"
 

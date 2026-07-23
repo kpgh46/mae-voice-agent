@@ -1,5 +1,5 @@
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import httpx
 
@@ -162,6 +162,12 @@ def _compute_branch(record: dict) -> str:
     return "PENDING"
 
 
+def _humanize_date(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return datetime.fromisoformat(value).strftime("%B %-d, %Y")
+
+
 def _postprocess(record: dict) -> dict:
     # Multiple pkupship rows means PUSeqStatus/signature in this flat record
     # came from an arbitrary row and can't be trusted for branching.
@@ -169,6 +175,8 @@ def _postprocess(record: dict) -> dict:
         return {"error": "tms_error", "pkup_nbr": record["pkup_nbr"]}
     result = dict(record)
     result["ship_state"] = _STATE_NAMES.get(result["ship_state"], result["ship_state"])
+    result["pkup_ready_dte"] = _humanize_date(result["pkup_ready_dte"])
+    result["pkup_made_dte"] = _humanize_date(result["pkup_made_dte"])
     result["branch"] = _compute_branch(record)
     return result
 

@@ -48,6 +48,10 @@ def _openai_transfer_call_done(call_id: str = "call_transfer_1") -> str:
     })
 
 
+def _openai_audio_transcript_done(transcript: str) -> str:
+    return json.dumps({"type": "response.output_audio_transcript.done", "transcript": transcript})
+
+
 def _make_openai_ws(*recv_returns) -> AsyncMock:
     mock = AsyncMock()
     mock.recv.side_effect = list(recv_returns)
@@ -306,98 +310,117 @@ async def test_transfer_to_agent_calls_twilio_and_closes_openai():
 
 
 @pytest.mark.anyio
-async def test_second_not_found_forces_transfer_without_model_tool_call():
-    """A second consecutive not_found lookup is a deterministic transfer condition — the app
-    must execute the transfer itself once the forced response finishes, even if the model
-    never calls transfer_to_agent (the bug this guards against: the model narrating the
-    transfer instead of invoking the tool). Also guards the follow-up bug where the response
-    that contained the *lookup_pickup* call fires its own response.done first — that must be
-    ignored, and only the forced response's own response.done (matched by id) should trigger
-    the transfer."""
+async def test_transfer_line_in_transcript_triggers_transfer_without_tool_call():
+    """Sloane speaking the exact transfer script line is itself the transfer trigger — the
+    app must execute the transfer as soon as that line is heard, even if the model never
+    calls transfer_to_agent afterward (the bug this guards against: the model narrating
+    the transfer instead of invoking the tool, or invoking it much later after a long,
+    confusing silence)."""
     twilio_ws = _make_twilio_ws(
         _twilio_event(event="start", start={"streamSid": "SID_T", "callSid": "CA_TEST_123"}),
         _twilio_event(event="mark", mark={"name": "transfer"}),
         asyncio.CancelledError(),
     )
     openai_ws = _make_openai_ws(
-        _openai_tool_call_done("call_1", 999999),
-        _openai_tool_call_done("call_2", 888888),
-        json.dumps({"type": "response.done", "response": {"id": "resp_lookup_call"}}),
-        json.dumps({"type": "response.created", "response": {"id": "resp_forced"}}),
-        json.dumps({"type": "response.done", "response": {"id": "resp_forced"}}),
+        _openai_audio_transcript_done(
+            "I'm not able to complete this one myself, so I'm going to route you to our main "
+            "menu — please select Option 3 to reach an agent who can help."
+        ),
+        ConnectionClosedOK(None, None),
     )
-    lookup_results = [
-        {"error": "not_found", "pkup_nbr": 999999},
-        {"error": "not_found", "pkup_nbr": 888888},
-    ]
 
-    with patch.object(relay_module.tms, "lookup_pickup", new=AsyncMock(side_effect=lookup_results)):
-        with patch("app.services.relay._transfer_call", new=AsyncMock()) as mock_transfer:
-            with patch("app.services.relay.settings") as mock_settings:
-                mock_settings.transfer_phone_number = "+15550001234"
-                mock_settings.twilio_account_sid = "AC_TEST"
-                mock_settings.twilio_auth_token = "TOKEN"
-                with patch.object(openai_ws, "closed", False):
-                    await relay(twilio_ws, openai_ws)
+    with patch("app.services.relay._transfer_call", new=AsyncMock()) as mock_transfer:
+        with patch("app.services.relay.settings") as mock_settings:
+            mock_settings.transfer_phone_number = "+15550001234"
+            mock_settings.twilio_account_sid = "AC_TEST"
+            mock_settings.twilio_auth_token = "TOKEN"
+            with patch.object(openai_ws, "closed", False):
+                await relay(twilio_ws, openai_ws)
 
     mock_transfer.assert_called_once_with("CA_TEST_123", "+15550001234")
     openai_ws.close.assert_called()
 
-    # The response.create after the second not_found must force tool_choice: none —
-    # the model doesn't get a say in whether to transfer.
-    forced_response_create = json.loads(openai_ws.send.call_args_list[-1][0][0])
-    assert forced_response_create == {"type": "response.create", "response": {"tool_choice": "none"}}
-
 
 @pytest.mark.anyio
-async def test_tms_error_forces_transfer_without_model_tool_call():
-    """A tms_error result (e.g. ambiguous pickup rows) is a deterministic transfer condition,
-    same as a second not_found — the app transfers directly without needing the model to
-    call transfer_to_agent."""
+async def test_transfer_line_and_tool_call_together_only_transfer_once():
+    """When the model both speaks the line and calls transfer_to_agent (the normal, working
+    case), the transfer must still only execute once."""
     twilio_ws = _make_twilio_ws(
         _twilio_event(event="start", start={"streamSid": "SID_T", "callSid": "CA_TEST_123"}),
         _twilio_event(event="mark", mark={"name": "transfer"}),
         asyncio.CancelledError(),
     )
     openai_ws = _make_openai_ws(
-        _openai_tool_call_done("call_1", 1007),
-        json.dumps({"type": "response.done", "response": {"id": "resp_lookup_call"}}),
-        json.dumps({"type": "response.created", "response": {"id": "resp_forced"}}),
-        json.dumps({"type": "response.done", "response": {"id": "resp_forced"}}),
+        _openai_audio_transcript_done(
+            "I'm not able to complete this one myself — please select Option 3 to reach an agent who can help."
+        ),
+        _openai_transfer_call_done("call_t1"),
+        ConnectionClosedOK(None, None),
     )
 
-    with patch.object(
-        relay_module.tms, "lookup_pickup", new=AsyncMock(return_value={"error": "tms_error", "pkup_nbr": 1007})
-    ):
-        with patch("app.services.relay._transfer_call", new=AsyncMock()) as mock_transfer:
-            with patch("app.services.relay.settings") as mock_settings:
-                mock_settings.transfer_phone_number = "+15550001234"
-                mock_settings.twilio_account_sid = "AC_TEST"
-                mock_settings.twilio_auth_token = "TOKEN"
-                with patch.object(openai_ws, "closed", False):
-                    await relay(twilio_ws, openai_ws)
+    with patch("app.services.relay._transfer_call", new=AsyncMock()) as mock_transfer:
+        with patch("app.services.relay.settings") as mock_settings:
+            mock_settings.transfer_phone_number = "+15550001234"
+            mock_settings.twilio_account_sid = "AC_TEST"
+            mock_settings.twilio_auth_token = "TOKEN"
+            with patch.object(openai_ws, "closed", False):
+                await relay(twilio_ws, openai_ws)
 
     mock_transfer.assert_called_once_with("CA_TEST_123", "+15550001234")
 
 
 @pytest.mark.anyio
-async def test_first_not_found_does_not_force_transfer():
-    """A single not_found is not a transfer condition — the model should get an unforced
-    response.create so it can ask Quinn to confirm the number, per the retry-once rule."""
+async def test_unrelated_transcript_does_not_trigger_transfer():
+    """Ordinary spoken responses (no mention of the transfer script) must not trigger a
+    transfer — the substring match should only fire on the actual script line."""
     twilio_ws = _make_twilio_ws(_start_event(), asyncio.CancelledError())
     openai_ws = _make_openai_ws(
-        _openai_tool_call_done("call_1", 999999),
+        _openai_audio_transcript_done("Sure, what's the pickup number?"),
         ConnectionClosedOK(None, None),
     )
 
-    with patch.object(
-        relay_module.tms, "lookup_pickup", new=AsyncMock(return_value={"error": "not_found", "pkup_nbr": 999999})
-    ):
+    with patch("app.services.relay._transfer_call", new=AsyncMock()) as mock_transfer:
         with patch.object(openai_ws, "closed", False):
             await relay(twilio_ws, openai_ws)
 
-    response_create = json.loads(openai_ws.send.call_args_list[-1][0][0])
-    assert response_create == {"type": "response.create"}
+    mock_transfer.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_call_timeout_watchdog_forces_transfer():
+    """A call that runs longer than the watchdog timeout is transferred automatically as a
+    last-resort backstop, even with no other signal that a transfer was ever warranted."""
+    no_more_twilio_events = asyncio.Event()
+    call_state = {"started": False}
+
+    async def _receive_text():
+        if not call_state["started"]:
+            call_state["started"] = True
+            return _twilio_event(event="start", start={"streamSid": "SID_T", "callSid": "CA_TEST_123"})
+        if call_state.get("marked"):
+            await no_more_twilio_events.wait()
+        call_state["marked"] = True
+        return _twilio_event(event="mark", mark={"name": "transfer"})
+
+    twilio_ws = AsyncMock()
+    twilio_ws.receive_text.side_effect = _receive_text
+
+    async def _recv_hang():
+        await asyncio.Event().wait()
+
+    openai_ws = AsyncMock()
+    openai_ws.recv.side_effect = _recv_hang
+    openai_ws.closed = False
+
+    with patch("app.services.relay._transfer_call", new=AsyncMock()) as mock_transfer:
+        with patch("app.services.relay.settings") as mock_settings:
+            mock_settings.transfer_phone_number = "+15550001234"
+            mock_settings.twilio_account_sid = "AC_TEST"
+            mock_settings.twilio_auth_token = "TOKEN"
+            with patch("app.services.relay.CALL_TIMEOUT_SECONDS", 0.05):
+                await relay(twilio_ws, openai_ws)
+
+    mock_transfer.assert_called_once_with("CA_TEST_123", "+15550001234")
 
 
 @pytest.mark.anyio
