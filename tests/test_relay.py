@@ -387,6 +387,52 @@ async def test_unrelated_transcript_does_not_trigger_transfer():
 
 
 @pytest.mark.anyio
+async def test_goodbye_line_triggers_hangup():
+    """Sloane speaking the exact closing line ('Step 7 — Closing' in system.py) must hang
+    up the call via the Twilio REST API — otherwise a successful call has no way to end
+    short of Quinn hanging up herself or the 120s watchdog transferring it to a live agent,
+    which is the wrong outcome for a call that already succeeded."""
+    twilio_ws = _make_twilio_ws(
+        _twilio_event(event="start", start={"streamSid": "SID_T", "callSid": "CA_TEST_123"}),
+        _twilio_event(event="mark", mark={"name": "goodbye"}),
+        asyncio.CancelledError(),
+    )
+    openai_ws = _make_openai_ws(
+        _openai_audio_transcript_done("Thank you for calling Pitt Ohio. Have a great day."),
+        ConnectionClosedOK(None, None),
+    )
+
+    with patch("app.services.relay._hangup_call", new=AsyncMock()) as mock_hangup:
+        with patch.object(openai_ws, "closed", False):
+            await relay(twilio_ws, openai_ws)
+
+    mock_hangup.assert_called_once_with("CA_TEST_123")
+    openai_ws.close.assert_called()
+
+
+@pytest.mark.anyio
+async def test_goodbye_line_does_not_also_trigger_transfer():
+    """The goodbye and transfer lines are mutually exclusive script branches — hearing the
+    goodbye line must hang up, not transfer."""
+    twilio_ws = _make_twilio_ws(
+        _twilio_event(event="start", start={"streamSid": "SID_T", "callSid": "CA_TEST_123"}),
+        _twilio_event(event="mark", mark={"name": "goodbye"}),
+        asyncio.CancelledError(),
+    )
+    openai_ws = _make_openai_ws(
+        _openai_audio_transcript_done("Thank you for calling Pitt Ohio. Have a great day."),
+        ConnectionClosedOK(None, None),
+    )
+
+    with patch("app.services.relay._hangup_call", new=AsyncMock()):
+        with patch("app.services.relay._transfer_call", new=AsyncMock()) as mock_transfer:
+            with patch.object(openai_ws, "closed", False):
+                await relay(twilio_ws, openai_ws)
+
+    mock_transfer.assert_not_called()
+
+
+@pytest.mark.anyio
 async def test_call_timeout_watchdog_forces_transfer():
     """A call that runs longer than the watchdog timeout is transferred automatically as a
     last-resort backstop, even with no other signal that a transfer was ever warranted."""

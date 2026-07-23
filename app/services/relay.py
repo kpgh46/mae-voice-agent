@@ -15,8 +15,8 @@ from app.services.transcripts import TranscriptCollector
 
 logger = logging.getLogger(__name__)
 
-# Fallback cap on waiting for Twilio to confirm the transfer script finished playing,
-# in case the "mark" echo is ever lost (e.g. call already disconnecting).
+# Fallback cap on waiting for Twilio to confirm the transfer/goodbye script finished
+# playing, in case the "mark" echo is ever lost (e.g. call already disconnecting).
 TRANSFER_MARK_TIMEOUT_SECONDS = 10.0
 
 # The system prompt requires Sloane to say this exact line before transferring (see
@@ -26,6 +26,15 @@ TRANSFER_MARK_TIMEOUT_SECONDS = 10.0
 # match, not a model judgment) and transfer directly the moment it's spoken, instead
 # of depending on the tool call.
 TRANSFER_LINE_MARKER = "option 3 to reach an agent"
+
+# The system prompt requires Sloane to say this exact closing line on a normal, resolved
+# call (see "Step 7 — Closing" in system.py). There's no tool call analogous to
+# transfer_to_agent for ending a call happily, and no other signal the call is over —
+# Quinn is expected to hang up on hearing this, but if she doesn't, nothing else ends
+# the call short of the timeout watchdog transferring it to a live agent, which is the
+# wrong outcome for a call that already succeeded. So, same as the transfer line, we
+# watch for this exact substring and hang up directly the moment it's spoken.
+GOODBYE_LINE_MARKER = "have a great day"
 
 # Calls with Quinn are short and deterministic (bot-to-bot, scripted phrasing). Anything
 # still running this long is stuck; force a transfer as a last-resort backstop.
@@ -38,6 +47,15 @@ async def _transfer_call(call_sid: str, to_number: str) -> None:
     await asyncio.to_thread(client.calls(call_sid).update, twiml=twiml)
 
 
+async def _hangup_call(call_sid: str) -> None:
+    # A plain WebSocket close falls through to the <Say>technical difficulty</Say>
+    # fallback after <Connect> in twilio.py's TwiML, so ending the call cleanly requires
+    # replacing the live call's TwiML via the REST API instead, same as _transfer_call.
+    client = TwilioClient(settings.twilio_account_sid, settings.twilio_auth_token)
+    twiml = "<Response><Hangup/></Response>"
+    await asyncio.to_thread(client.calls(call_sid).update, twiml=twiml)
+
+
 async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Optional[TranscriptCollector] = None) -> None:
     """Bridge audio bidirectionally between Twilio Media Streams and OpenAI Realtime."""
     # stream_sid and call_sid arrive in the Twilio "start" event, not at connection time.
@@ -47,17 +65,18 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
     # Tracks whether Sloane is actively outputting audio. While True, Quinn's inbound
     # audio is dropped to prevent overlapping speech from polluting Sloane's context.
     sloane_speaking = {"active": False}
-    # Set when Twilio echoes back the "mark" sent after the transfer script's audio,
-    # confirming Twilio has actually finished playing it (not just that we sent it).
+    # Set when Twilio echoes back the "mark" sent after the transfer or goodbye script's
+    # audio, confirming Twilio has actually finished playing it (not just that we sent it).
     transfer_audio_played = asyncio.Event()
-    # Guards against transferring more than once (e.g. the spoken line and a later
-    # transfer_to_agent tool call both firing, or the timeout watchdog racing either).
-    transfer_started = {"active": False}
+    # Guards against ending the call more than once (e.g. the transfer line and a later
+    # transfer_to_agent tool call both firing, the timeout watchdog racing either, or the
+    # goodbye and transfer lines somehow both matching).
+    call_ending = {"active": False}
 
     async def _begin_transfer() -> None:
-        if transfer_started["active"]:
+        if call_ending["active"]:
             return
-        transfer_started["active"] = True
+        call_ending["active"] = True
         logger.info("Transferring call sid=%s to %s", call_sid, settings.transfer_phone_number)
         # Audio deltas for the transfer script are already queued at Twilio by the time
         # this fires, but Twilio hasn't finished playing them yet. Send a mark after them
@@ -78,6 +97,33 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                 await _transfer_call(call_sid, settings.transfer_phone_number)
             except Exception:
                 logger.exception("Transfer failed for call_sid=%s", call_sid)
+        try:
+            await openai_ws.close()
+        except Exception:
+            pass
+
+    async def _begin_hangup() -> None:
+        if call_ending["active"]:
+            return
+        call_ending["active"] = True
+        logger.info("Ending call sid=%s after goodbye", call_sid)
+        # Same reasoning as the transfer flow: wait for Twilio to confirm the goodbye
+        # audio actually finished playing before hanging up, instead of guessing a delay.
+        if stream_sid:
+            await twilio_ws.send_text(json.dumps({
+                "event": "mark",
+                "streamSid": stream_sid,
+                "mark": {"name": "goodbye"},
+            }))
+            try:
+                await asyncio.wait_for(transfer_audio_played.wait(), timeout=TRANSFER_MARK_TIMEOUT_SECONDS)
+            except asyncio.TimeoutError:
+                logger.warning("Timed out waiting for goodbye audio to finish playing call_sid=%s", call_sid)
+        if call_sid:
+            try:
+                await _hangup_call(call_sid)
+            except Exception:
+                logger.exception("Hangup failed for call_sid=%s", call_sid)
         try:
             await openai_ws.close()
         except Exception:
@@ -147,6 +193,9 @@ async def relay(twilio_ws: WebSocket, openai_ws: ClientConnection, collector: Op
                     transcript_text = (msg.get("transcript") or "").lower()
                     if TRANSFER_LINE_MARKER in transcript_text:
                         await _begin_transfer()
+                        return
+                    elif GOODBYE_LINE_MARKER in transcript_text:
+                        await _begin_hangup()
                         return
                 elif msg_type == "response.function_call_arguments.done":
                     if msg.get("name") == "lookup_pickup":
