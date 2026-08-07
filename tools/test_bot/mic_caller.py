@@ -14,8 +14,11 @@ Usage (from project root):
     python tools/test_bot/mic_caller.py
 
 Prerequisites:
-    brew install portaudio          # system audio library sounddevice binds to
     pip install -r requirements-dev.txt   # adds sounddevice + numpy
+    # macOS also needs the PortAudio system lib: `brew install portaudio`.
+    # Windows: nothing extra — the sounddevice wheel bundles PortAudio. Enable
+    # Settings > Privacy > Microphone > "Let desktop apps access your microphone",
+    # or the mic returns silence with no error and Sloane never responds.
 
 Notes:
   - Turn-taking is handled by OpenAI's server-side semantic VAD (see openai_rt.py) —
@@ -43,9 +46,11 @@ import websockets
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Telephony audio: G.711 mu-law, 8 kHz, mono. 160 samples = one 20 ms Twilio frame.
+# Telephony wire audio: G.711 mu-law, 8 kHz, mono, 20 ms frames. The mic/speaker run at
+# the device's *native* rate (below) and we resample to/from 8 kHz — CoreAudio and,
+# especially, Windows WASAPI often refuse to open an 8 kHz stream directly.
 SAMPLE_RATE = 8000
-FRAME_SAMPLES = 160
+FRAME_MS = 20
 
 # --- G.711 mu-law codec (vectorized) --------------------------------------------------
 # Standard Sun/ITU-T G.711 algorithm. Python 3.13+ dropped stdlib `audioop`, so the
@@ -83,6 +88,18 @@ def ulaw_to_linear(ulaw: np.ndarray) -> np.ndarray:
     return sample.astype(np.int16)
 
 
+def resample(samples: np.ndarray, src_rate: int, dst_rate: int) -> np.ndarray:
+    """Linear-interpolation resample of int16 mono audio. Adequate for voice testing;
+    not studio quality (no anti-alias filter), but 8 kHz telephony is band-limited anyway."""
+    if src_rate == dst_rate or len(samples) == 0:
+        return samples
+    n_out = round(len(samples) * dst_rate / src_rate)
+    if n_out == 0:
+        return np.zeros(0, dtype=np.int16)
+    x_new = np.linspace(0, len(samples) - 1, n_out)
+    return np.interp(x_new, np.arange(len(samples)), samples).astype(np.int16)
+
+
 class PlaybackBuffer:
     """Thread-safe FIFO of int16 samples feeding the output stream callback.
 
@@ -111,6 +128,15 @@ class PlaybackBuffer:
             return len(self._buf)
 
 
+def _device_rate(device, kind: str) -> int:
+    """The device's native sample rate; we resample to/from 8 kHz around it."""
+    try:
+        return int(sd.query_devices(device, kind)["default_samplerate"])
+    except Exception:
+        logger.warning("Could not query %s device rate; defaulting to 48000 Hz", kind)
+        return 48000
+
+
 async def run(url: str, input_device, output_device) -> None:
     loop = asyncio.get_running_loop()
     stream_sid = "MZ" + uuid4().hex
@@ -118,10 +144,17 @@ async def run(url: str, input_device, output_device) -> None:
     mic_queue: asyncio.Queue = asyncio.Queue()
     playback = PlaybackBuffer()
 
+    in_rate = _device_rate(input_device, "input")
+    out_rate = _device_rate(output_device, "output")
+    in_blocksize = in_rate * FRAME_MS // 1000
+    out_blocksize = out_rate * FRAME_MS // 1000
+    logger.info("Mic %d Hz -> 8 kHz wire -> speaker %d Hz (resampling as needed)", in_rate, out_rate)
+
     def input_callback(indata, frames, time_info, status) -> None:
         if status:
             logger.debug("input status: %s", status)
-        payload = base64.b64encode(linear_to_ulaw(indata[:, 0]).tobytes()).decode()
+        pcm8k = resample(indata[:, 0], in_rate, SAMPLE_RATE)
+        payload = base64.b64encode(linear_to_ulaw(pcm8k).tobytes()).decode()
         loop.call_soon_threadsafe(mic_queue.put_nowait, payload)
 
     def output_callback(outdata, frames, time_info, status) -> None:
@@ -140,12 +173,12 @@ async def run(url: str, input_device, output_device) -> None:
         logger.info("Call started (stream_sid=%s). Sloane will greet you — start talking when she pauses.", stream_sid)
 
         input_stream = sd.InputStream(
-            samplerate=SAMPLE_RATE, channels=1, dtype="int16",
-            blocksize=FRAME_SAMPLES, device=input_device, callback=input_callback,
+            samplerate=in_rate, channels=1, dtype="int16",
+            blocksize=in_blocksize, device=input_device, callback=input_callback,
         )
         output_stream = sd.OutputStream(
-            samplerate=SAMPLE_RATE, channels=1, dtype="int16",
-            blocksize=FRAME_SAMPLES, device=output_device, callback=output_callback,
+            samplerate=out_rate, channels=1, dtype="int16",
+            blocksize=out_blocksize, device=output_device, callback=output_callback,
         )
 
         async def sender() -> None:
@@ -176,7 +209,7 @@ async def run(url: str, input_device, output_device) -> None:
                 event = msg.get("event")
                 if event == "media":
                     ulaw = np.frombuffer(base64.b64decode(msg["media"]["payload"]), dtype=np.uint8)
-                    playback.add(ulaw_to_linear(ulaw))
+                    playback.add(resample(ulaw_to_linear(ulaw), SAMPLE_RATE, out_rate))
                 elif event == "mark":
                     asyncio.create_task(echo_mark(msg.get("mark", {})))
 
