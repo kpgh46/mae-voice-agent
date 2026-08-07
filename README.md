@@ -16,6 +16,8 @@ Inbound voice agent for PITT OHIO. Sloane answers calls from **Quinn** (CH Robin
 6. Sloane reports the status; if she can't resolve the call, she transfers to a live agent.
 7. The call ends and a transcript is saved (local file in dev, Azure Blob Storage in production).
 
+For the full end-to-end walkthrough — branch logic, transfer/hangup mechanics, and transcript archiving — see [`docs/call-lifecycle.md`](./docs/call-lifecycle.md).
+
 ### Data lookups (the second repo)
 
 Sloane does **not** query the database directly. When she needs pickup data, `tms.py` makes an HTTP call to a separate **Azure Function** (`sloane-tms-function`), which holds the database connection and returns raw rows. `tms.py` then computes the status branch and expands state abbreviations. This keeps the internet-facing app away from direct database access — see the handoff guide for the security rationale. A `USE_MOCK_TMS=true` flag lets you run without the function, using built-in mock data.
