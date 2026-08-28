@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     tms_function_key: str = ""
     use_mock_tms: bool = True
 
+    # Maximum digit count of a valid pickup number. When > 0, tms.lookup_pickup rejects a
+    # longer number up front (the Realtime model has been seen to inflate a spoken number,
+    # e.g. 1002 -> 10002). Pickup numbers are at most 4 digits. 0 disables the check.
+    pickup_number_max_length: int = 4
+
     # Empty defaults: tms is mocked locally and transcripts write to filesystem; both require
     # real values in production.
     tms_connection_string: str = ""

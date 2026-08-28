@@ -206,6 +206,14 @@ async def _fetch_from_function(pkup_nbr: int) -> dict:
 
 
 async def lookup_pickup(pkup_nbr: int) -> dict:
+    # Safety net: reject a pickup number longer than the allowed maximum before querying
+    # and return not_found so Sloane re-asks (the same path a genuine miss takes) instead
+    # of looking up a number the caller never gave. Catches length-inflating corruption
+    # like 1002 -> 10002; a same-length error still passes.
+    max_length = settings.pickup_number_max_length
+    if max_length and len(str(pkup_nbr)) > max_length:
+        logger.info("Pickup number %s exceeds %d digits; treating as not_found", pkup_nbr, max_length)
+        return {"error": "not_found", "pkup_nbr": pkup_nbr}
     if not settings.use_mock_tms:
         return await _fetch_from_function(pkup_nbr)
     record = _mock_pickups().get(pkup_nbr)

@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
 
+from app.config import settings
 from app.services.tms import lookup_pickup
 
 pytestmark = pytest.mark.anyio
@@ -87,9 +88,32 @@ async def test_mock_ambiguous_pkupship_count_wins_over_no_freight_code():
 
 
 async def test_mock_not_found():
-    result = await lookup_pickup(999999)
+    # 9999 is 4 digits (passes the max-length guard) but absent from the mock set.
+    result = await lookup_pickup(9999)
     assert result["error"] == "not_found"
-    assert result["pkup_nbr"] == 999999
+    assert result["pkup_nbr"] == 9999
+
+
+# ── Max-length safety net (PICKUP_NUMBER_MAX_LENGTH) ──
+
+
+async def test_max_length_guard_rejects_too_long():
+    # The observed corruption: 1002 spoken, 10002 (5 digits) queried.
+    with patch.object(settings, "pickup_number_max_length", 4):
+        result = await lookup_pickup(10002)
+    assert result == {"error": "not_found", "pkup_nbr": 10002}
+
+
+async def test_max_length_guard_allows_at_or_under_max():
+    with patch.object(settings, "pickup_number_max_length", 4):
+        result = await lookup_pickup(1002)
+    assert result["branch"] == "PENDING"
+
+
+async def test_max_length_guard_disabled_does_not_filter():
+    with patch.object(settings, "pickup_number_max_length", 0):
+        result = await lookup_pickup(1002)
+    assert result["branch"] == "PENDING"
 
 
 # ── HTTP-mode tests (USE_MOCK_TMS=false → calls Azure Function) ──
@@ -118,6 +142,7 @@ def _use_real_tms():
         mock_settings.use_mock_tms = False
         mock_settings.tms_function_url = "https://func.example.com/api/lookup_pickup"
         mock_settings.tms_function_key = "test-key"
+        mock_settings.pickup_number_max_length = 0
         yield mock_settings
 
 
