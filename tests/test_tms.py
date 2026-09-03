@@ -1,4 +1,4 @@
-# All pickup numbers (1001–1007) are mock fixture IDs defined in tms.py's _mock_pickups().
+# All pickup numbers (7-digit, 1411xxx/1412xxx) are mock fixture IDs defined in tms.py's _mock_pickups().
 from datetime import date, timedelta
 from unittest.mock import AsyncMock, patch
 
@@ -27,7 +27,7 @@ def _humanized(d: date) -> str:
 
 
 async def test_mock_pending_today():
-    result = await lookup_pickup(1001)
+    result = await lookup_pickup(1411560)
     assert result["branch"] == "PENDING"
     assert result["pkup_status"] == "CURRENT"
     assert result["pkup_ready_dte"] == _humanized(today)
@@ -39,7 +39,7 @@ async def test_mock_pending_today():
 
 
 async def test_mock_pending_future_date():
-    result = await lookup_pickup(1002)
+    result = await lookup_pickup(1411089)
     assert result["branch"] == "PENDING"
     assert result["pkup_status"] == "CURRENT"
     assert result["pkup_ready_dte"] == _humanized(tomorrow)
@@ -48,7 +48,7 @@ async def test_mock_pending_future_date():
 
 
 async def test_mock_no_freight_code_89_with_signature():
-    result = await lookup_pickup(1003)
+    result = await lookup_pickup(1415006)
     assert result["branch"] == "NO_FREIGHT"
     assert result["pkup_status"] == "COMPLETE"
     assert result["PUSeqStatus"] == 89
@@ -58,7 +58,7 @@ async def test_mock_no_freight_code_89_with_signature():
 
 
 async def test_mock_no_freight_code_56_without_signature():
-    result = await lookup_pickup(1004)
+    result = await lookup_pickup(1411204)
     assert result["branch"] == "NO_FREIGHT"
     assert result["pkup_status"] == "COMPLETE"
     assert result["PUSeqStatus"] == 56
@@ -66,53 +66,53 @@ async def test_mock_no_freight_code_56_without_signature():
 
 
 async def test_mock_transfer_code_2():
-    result = await lookup_pickup(1005)
+    result = await lookup_pickup(1411677)
     assert result["branch"] == "TRANSFER"
     assert result["pkup_status"] == "COMPLETE"
     assert result["PUSeqStatus"] == 2
 
 
 async def test_mock_transfer_code_53():
-    result = await lookup_pickup(1006)
+    result = await lookup_pickup(1412008)
     assert result["branch"] == "TRANSFER"
     assert result["pkup_status"] == "COMPLETE"
     assert result["PUSeqStatus"] == 53
 
 
 async def test_mock_ambiguous_pkupship_count_wins_over_no_freight_code():
-    # 1007 has PUSeqStatus=89 (would be NO_FREIGHT) AND pkupship_count=2 —
+    # 1412345 has PUSeqStatus=89 (would be NO_FREIGHT) AND pkupship_count=2 —
     # the ambiguity check must win; the record must not be branched at all.
-    result = await lookup_pickup(1007)
-    assert result == {"error": "tms_error", "pkup_nbr": 1007}
+    result = await lookup_pickup(1412345)
+    assert result == {"error": "tms_error", "pkup_nbr": 1412345}
     assert "branch" not in result
 
 
 async def test_mock_not_found():
-    # 9999 is 4 digits (passes the max-length guard) but absent from the mock set.
-    result = await lookup_pickup(9999)
+    # 1499999 is 7 digits (passes the max-length guard) but absent from the mock set.
+    result = await lookup_pickup(1499999)
     assert result["error"] == "not_found"
-    assert result["pkup_nbr"] == 9999
+    assert result["pkup_nbr"] == 1499999
 
 
 # ── Max-length safety net (PICKUP_NUMBER_MAX_LENGTH) ──
 
 
 async def test_max_length_guard_rejects_too_long():
-    # The observed corruption: 1002 spoken, 10002 (5 digits) queried.
-    with patch.object(settings, "pickup_number_max_length", 4):
-        result = await lookup_pickup(10002)
-    assert result == {"error": "not_found", "pkup_nbr": 10002}
+    # The observed corruption: 1411560 spoken, 14115600 (8 digits) queried.
+    with patch.object(settings, "pickup_number_max_length", 7):
+        result = await lookup_pickup(14115600)
+    assert result == {"error": "not_found", "pkup_nbr": 14115600}
 
 
 async def test_max_length_guard_allows_at_or_under_max():
-    with patch.object(settings, "pickup_number_max_length", 4):
-        result = await lookup_pickup(1002)
+    with patch.object(settings, "pickup_number_max_length", 7):
+        result = await lookup_pickup(1411089)
     assert result["branch"] == "PENDING"
 
 
 async def test_max_length_guard_disabled_does_not_filter():
     with patch.object(settings, "pickup_number_max_length", 0):
-        result = await lookup_pickup(1002)
+        result = await lookup_pickup(1411089)
     assert result["branch"] == "PENDING"
 
 

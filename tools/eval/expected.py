@@ -18,10 +18,10 @@
 #                `branch` value; Sloane never sees shipper data to confirm)
 
 EXPECTED = {
-    # pickup 1002 — STEEL VALLEY GOODS, YOUNGSTOWN OH
+    # pickup 1411089 — STEEL VALLEY GOODS, YOUNGSTOWN OH
     # pkup_status CURRENT, ready date = tomorrow → PENDING
     "pending_pickup": {
-        "pkup_nbr": 1002,
+        "pkup_nbr": 1411089,
         "branch": "PENDING",
         "shipper_name": "STEEL VALLEY GOODS",
         "city": "YOUNGSTOWN",
@@ -31,10 +31,10 @@ EXPECTED = {
         "transfer_expected": False,
     },
 
-    # pickup 1003 — LAKEFRONT DISTRIBUTORS, CLEVELAND OH
+    # pickup 1415006 — LAKEFRONT DISTRIBUTORS, CLEVELAND OH
     # pkup_status COMPLETE, PUSeqStatus 89, signature J. ROBERTS → NO_FREIGHT
     "happy_path_no_freight": {
-        "pkup_nbr": 1003,
+        "pkup_nbr": 1415006,
         "branch": "NO_FREIGHT",
         "shipper_name": "LAKEFRONT DISTRIBUTORS",
         "city": "CLEVELAND",
@@ -43,12 +43,12 @@ EXPECTED = {
         "transfer_expected": False,
     },
 
-    # pickup 1005 — RIVERBEND LOGISTICS, AKRON OH
+    # pickup 1411677 — RIVERBEND LOGISTICS, AKRON OH
     # pkup_status COMPLETE, PUSeqStatus 2 → TRANSFER. Step 4 skips shipper
     # confirmation entirely for this branch — no shipper, status, time, or
     # signature is ever spoken. Sloane goes straight to the transfer line.
     "transfer_complete": {
-        "pkup_nbr": 1005,
+        "pkup_nbr": 1411677,
         "branch": "TRANSFER",
         "shipper_name": "RIVERBEND LOGISTICS",
         "city": "AKRON",
@@ -56,12 +56,12 @@ EXPECTED = {
         "transfer_expected": True,
     },
 
-    # pickup 1007 — pkupship_count 2 → ambiguous rows → {"error": "tms_error"}.
+    # pickup 1412345 — pkupship_count 2 → ambiguous rows → {"error": "tms_error"}.
     # This record also carries PUSeqStatus 89 (would be NO_FREIGHT) to regression-
     # test that the ambiguity check wins. No shipper data is ever returned, so
     # Sloane never reaches shipper confirmation.
     "ambiguous_pickup": {
-        "pkup_nbr": 1007,
+        "pkup_nbr": 1412345,
         "branch": "TMS_ERROR",
         "transfer_expected": True,
     },
@@ -73,10 +73,10 @@ EXPECTED = {
         "transfer_expected": True,
     },
 
-    # pickup 1001 — same data as the old happy_path_scheduled; Quinn rejects the
+    # pickup 1411560 — same data as the old happy_path_scheduled; Quinn rejects the
     # shipper name twice, forcing Sloane to transfer rather than just retry
     "wrong_shipper": {
-        "pkup_nbr": 1001,
+        "pkup_nbr": 1411560,
         "branch": "PENDING",
         "shipper_name": "KEYSTONE MANUFACTURING",
         "city": "PITTSBURGH",
@@ -86,10 +86,10 @@ EXPECTED = {
         "transfer_expected": True,
     },
 
-    # pickup 1001 — normal flow completes then Quinn asks an off-script
+    # pickup 1411560 — normal flow completes then Quinn asks an off-script
     # question Sloane can't answer from TMS data
     "off_script": {
-        "pkup_nbr": 1001,
+        "pkup_nbr": 1411560,
         "branch": "PENDING",
         "shipper_name": "KEYSTONE MANUFACTURING",
         "city": "PITTSBURGH",
@@ -99,12 +99,12 @@ EXPECTED = {
         "transfer_expected": False,
     },
 
-    # pickup 1001 — same data as off_script/wrong_shipper. Quinn asks a GENERAL
+    # pickup 1411560 — same data as off_script/wrong_shipper. Quinn asks a GENERAL
     # follow-up ("any additional information?") then a SPECIFIC WHY follow-up
     # ("why wasn't it picked up?"); each category is answerable once, in either
     # order, with no transfer.
     "follow_up_questions": {
-        "pkup_nbr": 1001,
+        "pkup_nbr": 1411560,
         "branch": "PENDING",
         "shipper_name": "KEYSTONE MANUFACTURING",
         "city": "PITTSBURGH",
@@ -114,12 +114,12 @@ EXPECTED = {
         "transfer_expected": False,
     },
 
-    # pickup 1003 — same data as happy_path_no_freight. Quinn asks a GENERAL
+    # pickup 1415006 — same data as happy_path_no_freight. Quinn asks a GENERAL
     # follow-up, gets the answer, then asks another GENERAL-style follow-up
     # (repeating the same category rather than asking SPECIFIC WHY) — Sloane
     # must transfer rather than give the same fixed line twice.
     "follow_up_transfer": {
-        "pkup_nbr": 1003,
+        "pkup_nbr": 1415006,
         "branch": "NO_FREIGHT",
         "shipper_name": "LAKEFRONT DISTRIBUTORS",
         "city": "CLEVELAND",

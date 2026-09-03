@@ -20,8 +20,8 @@ def _mock_pickups() -> dict:
     tomorrow = today + timedelta(days=1)
     two_days_ago = today - timedelta(days=2)
     return {
-        1001: {
-            "pkup_nbr": 1001,
+        1411560: {
+            "pkup_nbr": 1411560,
             "pkup_status": "CURRENT",
             "pkup_ready_dte": _fmt(today),
             "pkup_ready_tim": "09:00",
@@ -35,8 +35,8 @@ def _mock_pickups() -> dict:
             "signature": None,
             "pkupship_count": 1,
         },
-        1002: {
-            "pkup_nbr": 1002,
+        1411089: {
+            "pkup_nbr": 1411089,
             "pkup_status": "CURRENT",
             "pkup_ready_dte": _fmt(tomorrow),
             "pkup_ready_tim": "13:00",
@@ -50,8 +50,8 @@ def _mock_pickups() -> dict:
             "signature": None,
             "pkupship_count": 1,
         },
-        1003: {
-            "pkup_nbr": 1003,
+        1415006: {
+            "pkup_nbr": 1415006,
             "pkup_status": "COMPLETE",
             "pkup_ready_dte": _fmt(two_days_ago),
             "pkup_ready_tim": "08:00",
@@ -65,8 +65,8 @@ def _mock_pickups() -> dict:
             "signature": "J. ROBERTS",
             "pkupship_count": 1,
         },
-        1004: {
-            "pkup_nbr": 1004,
+        1411204: {
+            "pkup_nbr": 1411204,
             "pkup_status": "COMPLETE",
             "pkup_ready_dte": _fmt(two_days_ago),
             "pkup_ready_tim": "08:00",
@@ -80,8 +80,8 @@ def _mock_pickups() -> dict:
             "signature": None,
             "pkupship_count": 1,
         },
-        1005: {
-            "pkup_nbr": 1005,
+        1411677: {
+            "pkup_nbr": 1411677,
             "pkup_status": "COMPLETE",
             "pkup_ready_dte": _fmt(two_days_ago),
             "pkup_ready_tim": "08:30",
@@ -95,8 +95,8 @@ def _mock_pickups() -> dict:
             "signature": None,
             "pkupship_count": 1,
         },
-        1006: {
-            "pkup_nbr": 1006,
+        1412008: {
+            "pkup_nbr": 1412008,
             "pkup_status": "COMPLETE",
             "pkup_ready_dte": _fmt(two_days_ago),
             "pkup_ready_tim": "09:00",
@@ -110,8 +110,8 @@ def _mock_pickups() -> dict:
             "signature": None,
             "pkupship_count": 1,
         },
-        1007: {
-            "pkup_nbr": 1007,
+        1412345: {
+            "pkup_nbr": 1412345,
             "pkup_status": "COMPLETE",
             "pkup_ready_dte": _fmt(two_days_ago),
             "pkup_ready_tim": "08:00",
@@ -209,7 +209,7 @@ async def lookup_pickup(pkup_nbr: int) -> dict:
     # Safety net: reject a pickup number longer than the allowed maximum before querying
     # and return not_found so Sloane re-asks (the same path a genuine miss takes) instead
     # of looking up a number the caller never gave. Catches length-inflating corruption
-    # like 1002 -> 10002; a same-length error still passes.
+    # like 1411560 -> 14115600; a same-length error still passes.
     max_length = settings.pickup_number_max_length
     if max_length and len(str(pkup_nbr)) > max_length:
         logger.info("Pickup number %s exceeds %d digits; treating as not_found", pkup_nbr, max_length)

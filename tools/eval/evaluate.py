@@ -277,10 +277,27 @@ def _check_not_found_language(events: list) -> tuple[bool, str | None]:
 
 
 def _check_wrong_shipper_response(events: list) -> tuple[bool, str | None]:
-    sloane_text = _all_text(_sloane(events)).lower()
-    if "confirm" in sloane_text and "number" in sloane_text:
+    """Sloane must re-ask for the pickup number AFTER Quinn denies the shipper.
+
+    Step 3's read-back ("Let me confirm the pickup number: ...") puts "confirm" and
+    "number" into every call, so those words alone prove nothing — only a re-ask that
+    follows the denial counts.
+    """
+    denial_phrases = ["not correct", "that's not", "thats not", "incorrect"]
+    denial_idx = None
+    for i, e in enumerate(events):
+        if e.get("speaker") != "quinn":
+            continue
+        c = e.get("content", "")
+        if isinstance(c, str) and any(p in c.lower() for p in denial_phrases):
+            denial_idx = i
+            break
+    if denial_idx is None:
+        return False, "Quinn never denied the shipper name"
+    after = _all_text(_sloane(events[denial_idx + 1:])).lower()
+    if "confirm" in after and "number" in after:
         return True, None
-    return False, "Sloane did not ask Quinn to confirm the pickup number"
+    return False, "Sloane did not re-ask for the pickup number after the shipper denial"
 
 
 def _check_off_script_response(events: list) -> tuple[bool, str | None]:
